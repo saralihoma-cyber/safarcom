@@ -116,7 +116,7 @@ function FlightRow({ f, show }: { f: Flight; show: (details: OfferDetails) => vo
   const pax = search?.pax ?? 1
   const factor = (search?.tripType === 'oneway' ? 0.6 : 1) * ({ economy: 1, premiumeconomy: 1.4, business: 2.1, first: 3.5 })[search?.cabin ?? 'economy']
   const prices = f.offers.map(o => ({ ...o, price: Math.round(o.price * factor) * pax }))
-  const trip = search?.tripType === 'oneway' ? t('Une voie', 'One way') : t('Aller-retour', 'Round trip')
+  const trip = search?.tripType === 'oneway' ? t('Aller simple', 'One way') : t('Aller-retour', 'Round trip')
   const details: OfferDetails = {
     title: `${city(f.fromCode, lang)} → ${city(f.toCode, lang)}`,
     subtitle: `${f.airline} · ${trip} · ${pax} ${t('adulte', 'adult')}${pax > 1 ? 's' : ''}`,
@@ -237,7 +237,7 @@ export function ResultsSection() {
     </> : <>
       <div className="section-heading result-heading">
         <div aria-live="polite"><h2>{title}{search && ` (${count})`}</h2>
-          {search && <p className="results-label">{[searchLabel, dates].filter(Boolean).join('  ·  ')}</p>}
+          {search && <p className="results-label">{[searchLabel, dates].filter(Boolean).join(' · ')}</p>}
         </div>
         {search && count > 0 && <button className="reset" onClick={resetSearch}><RotateCcw size={16}/>{t('Réinitialiser la recherche', 'Reset search')}</button>}
       </div>

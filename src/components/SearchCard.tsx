@@ -277,7 +277,7 @@ export function SearchCard({ initial }: { initial: SearchRequest | null }) {
       <div className="trip-options" role="radiogroup" aria-label={t('Type de voyage', 'Trip type')}>
         {(['round', 'oneway'] as const).map(type => <label className="trip-option" key={type}>
           <input type="radio" name="tripType" checked={tripType === type} value={type} onChange={() => setTripType(type)} />
-          {type === 'round' ? t('Aller-retour', 'Round trip') : t('Une voie', 'One way')}
+          {type === 'round' ? t('Aller-retour', 'Round trip') : t('Aller simple', 'One way')}
         </label>)}
       </div>
       <span className="option-rule" />

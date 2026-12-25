@@ -1,0 +1,2197 @@
+Safarcom/
+├── README.md
+├── eslint.config.js
+├── index.html
+├── package-lock.json
+├── package.json
+├── public/
+│   ├── data/
+│   │   └── airports.json
+│   ├── favicon.svg
+│   ├── images/
+│   │   ├── agadir.webp
+│   │   ├── atlas.webp
+│   │   ├── bali.webp
+│   │   ├── balloons.webp
+│   │   ├── barcelona.webp
+│   │   ├── bellevue.webp
+│   │   ├── bosphore.webp
+│   │   ├── clio.webp
+│   │   ├── coast.webp
+│   │   ├── corolla.webp
+│   │   ├── dubai.webp
+│   │   ├── duster.webp
+│   │   ├── fiat.webp
+│   │   ├── golf.webp
+│   │   ├── hotel-view.webp
+│   │   ├── istanbul.webp
+│   │   ├── jet.webp
+│   │   ├── lisbon.webp
+│   │   ├── london.webp
+│   │   ├── marrakech.webp
+│   │   ├── mercedes.webp
+│   │   ├── offers-coast.webp
+│   │   ├── paris.webp
+│   │   ├── riad.webp
+│   │   ├── road.webp
+│   │   ├── rome.webp
+│   │   ├── santorini.webp
+│   │   ├── skyline.webp
+│   │   ├── terra.webp
+│   │   └── tokyo.webp
+│   └── source/
+│       ├── Safarcom.txt
+│       └── index.html
+├── src/
+│   ├── App.tsx
+│   ├── components/
+│   │   ├── ResultsSection.tsx
+│   │   └── SearchCard.tsx
+│   ├── config/
+│   │   └── affiliateLinks.ts
+│   ├── context/
+│   │   └── AppContext.tsx
+│   ├── data/
+│   │   └── mockData.ts
+│   ├── index.css
+│   ├── main.tsx
+│   └── usePopup.ts
+├── tools/
+│   └── source.mjs
+├── tsconfig.app.json
+├── tsconfig.json
+├── tsconfig.node.json
+├── vercel.json
+└── vite.config.ts
+
+──── package.json ────
+{
+  "name": "safarcom",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "source": "node tools/source.mjs",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
+    "@tailwindcss/vite": "^4.2.1",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwindcss": "^4.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "fflate": "^0.8.3",
+    "globals": "^16.5.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.48.0",
+    "vite": "^7.3.1"
+  }
+}
+
+
+──── tsconfig.json ────
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+
+
+──── vite.config.ts ────
+import { defineConfig, loadEnv } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+
+// https://vite.dev/config/
+export default defineConfig(async ({ mode }) => {
+  const plugins = [react(), tailwindcss()];
+
+  const env = loadEnv(mode, process.cwd(), ['VITE_', 'NEXT_PUBLIC_']);
+  const processEnvDefines: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    processEnvDefines[`process.env.${key}`] = JSON.stringify(value);
+  }
+
+  return {
+    plugins,
+    envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
+    define: processEnvDefines,
+  };
+})
+
+
+──── index.html ────
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Safarcom — Vols, hôtels et voitures</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+
+──── src/main.tsx ────
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/dm-sans'
+import '@fontsource-variable/plus-jakarta-sans'
+import './index.css'
+import App from './App'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+
+
+──── src/App.tsx ────
+import { BedDouble, BookOpen, CarFront, Check, ChevronDown, Code2, Heart, Plane, Tag } from 'lucide-react'
+import { AppProvider, useApp } from './context/AppContext'
+import { buildAffiliateLink, partnerNames } from './config/affiliateLinks'
+import { SearchCard } from './components/SearchCard'
+import { ResultsSection } from './components/ResultsSection'
+import { usePopup } from './usePopup'
+
+const tabs = [
+  ['flights', 'Vols', 'Flights', Plane],
+  ['hotels', 'Hôtels', 'Hotels', BedDouble],
+  ['cars', 'Voitures', 'Cars', CarFront],
+  ['deals', 'Offres', 'Deals', Tag],
+  ['guides', 'Guides', 'Guides', BookOpen],
+] as const
+
+function Brand() {
+  const { selectTab, t } = useApp()
+  return (
+    <button className="brand" onClick={() => selectTab('flights')} aria-label={t('Accueil Safarcom', 'Safarcom home')}>
+      <img src="/favicon.svg" width="45" height="45" alt="" />
+      <span>Safar<span>com</span></span>
+    </button>
+  )
+}
+
+function LocaleMenu({ language = false }: { language?: boolean }) {
+  const { lang, setLang, currency, setCurrency, t } = useApp()
+  const { open, setOpen, ref } = usePopup()
+  const options = language
+    ? [['fr', 'Français'], ['en', 'English']]
+    : [['EUR', 'EUR  €'], ['USD', 'USD  $']]
+  const value = language ? lang : currency
+  const label = language ? t('Langue', 'Language') : t('Devise', 'Currency')
+  return (
+    <div className="locale" ref={ref}>
+      <button className="locale-trigger" aria-label={`${label} : ${value.toUpperCase()}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {language && <i className={`flag flag-${lang}`} aria-hidden="true" />}
+        {value.toUpperCase()} <ChevronDown size={15} strokeWidth={2.3} />
+      </button>
+      {open && <div className="popup locale-menu" role="group" aria-label={label}>
+        {options.map(([id, text]) => (
+          <button key={id} className="pop-option" aria-pressed={value === id} onClick={() => {
+            if (id === 'fr' || id === 'en') setLang(id)
+            if (id === 'EUR' || id === 'USD') setCurrency(id)
+            setOpen(false)
+          }}>
+            {language && <i className={`flag flag-${id}`} />} {text}
+            {id === value && <Check size={16} className="ml-auto text-primary" />}
+          </button>
+        ))}
+      </div>}
+    </div>
+  )
+}
+
+function Header() {
+  const { tab, selectTab, t, favorites, setSavedOpen } = useApp()
+  return (
+    <header className="site-header">
+      <div className="shell header-inner">
+        <Brand />
+        <nav className="nav" aria-label={t('Services de voyage', 'Travel services')}>
+          {tabs.map(([id, fr, en, Icon]) => (
+            <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => selectTab(id)}>
+              <Icon size={20} strokeWidth={2} />{t(fr, en)}
+            </button>
+          ))}
+        </nav>
+        <div className="header-actions">
+          <LocaleMenu language />
+          <span className="header-rule" />
+          <LocaleMenu />
+          <button className="saved-trigger" aria-label={`${t('Mes favoris', 'My favorites')} (${favorites.length})`} onClick={() => setSavedOpen(true)}>
+            <Heart size={21} strokeWidth={2.1} />
+            {favorites.length > 0 && <span>{favorites.length}</span>}
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Hero() {
+  const { tab, t, search, formVersion } = useApp()
+  const headlines = {
+    flights: ['Le monde vous', 'attend', 'The world', 'awaits', 'Comparez vols, hôtels et voitures en un seul endroit.', 'Compare flights, hotels and cars in one place.'],
+    hotels: ['Votre séjour', 'idéal', 'Your perfect', 'stay', 'Comparez les hôtels et trouvez votre prochaine adresse.', 'Compare hotels and find your next place to stay.'],
+    cars: ['À vous la', 'route', 'Take the', 'wheel', 'Comparez les voitures de location et partez en liberté.', 'Compare rental cars and explore at your own pace.'],
+    deals: ['Les belles', 'escapades', 'Travel for', 'less', 'Explorez nos offres de voyage par destination.', 'Explore our travel deals by destination.'],
+    guides: ['Envie', 'd’ailleurs', 'Time to', 'explore', 'Des idées et des itinéraires pour votre prochain voyage.', 'Ideas and itineraries for your next trip.'],
+  }[tab]
+  return (
+    <section className="hero" aria-labelledby="hero-headline">
+      <div className={`hero-background ${tab === 'flights' ? '' : `scenic banner-${tab}`}`} aria-hidden="true" />
+      <div className="shell relative">
+        <div className="hero-intro">
+          <div className="hero-copy">
+            <h1 id="hero-headline">{t(headlines[0], headlines[2])} <span className="swash">{t(headlines[1], headlines[3])}.
+              <svg viewBox="0 0 210 18" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M3 13.6C45.1 2.5 138-4.2 198.8 7.7c10.9 2.2 14.1 6.1 2.3 5.1C135.5 6.7 67.2 9 8.8 17.1c-7.8 1.1-11.1-2.1-5.8-3.5Z" fill="#FFCF34" />
+              </svg>
+            </span></h1>
+            <p>{t(headlines[4], headlines[5])}</p>
+          </div>
+          {tab === 'flights' && <img className="hero-plane" fetchPriority="high" src="/images/jet.webp" alt="" />}
+        </div>
+        <SearchCard key={`${tab}-${formVersion}`} initial={search} />
+      </div>
+    </section>
+  )
+}
+
+const partners = ['aviasales', 'kiwicom', 'autoeurope', 'klook', 'airalo', 'gettransfer'] as const
+
+function PartnerMark({ id }: { id: typeof partners[number] }) {
+  switch (id) {
+    case 'aviasales': return <><svg viewBox="0 0 36 36" fill="none"><rect x="1" y="1" width="34" height="34" rx="11" fill="currentColor"/><path d="M6.5 16.2 27 9.1c1.1-.4 2 .4 1.6 1.6l-7 19.3-5-9.8-10.1-4Z" fill="white"/><path d="m15.5 19.6 8.9-6.7-7.8 8Z" fill="currentColor"/></svg>aviasales</>
+    case 'kiwicom': return <><svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="17" fill="currentColor"/><path d="M7 25c3-10 6-14 15.2-14 4.1 0 5.2-2 6-3.8C31 19 24.8 25.5 14 24.8c-2.4-.2-5 .1-7 .2Z" fill="white"/><path d="M8 25c3.5-1 10.8-5.5 15.5-10.7-4 6.6-9.5 11.5-14 13.1Z" fill="currentColor"/></svg>Kiwi.com</>
+    case 'autoeurope': return <><svg viewBox="0 0 48 35" fill="none"><path fill="#1757A7" d="M0 8 33 5l-3 5-21 2zm6 7 22-2-3 5-12 1zm7 7 10-1-3 5z"/><path d="M25 24C44 13 45-2 23 6 47-7 60 12 25 30Z" fill="#F68A25"/></svg><span>Auto<span>Europe</span></span></>
+    case 'klook': return <><svg viewBox="0 0 38 34" fill="none" strokeWidth="6.2" strokeLinecap="round"><path d="M14 17C-1-2-1 36 14 20l9-10" stroke="#ff5b00"/><path d="M15 14 18 10C25 1 38 11 32 21" stroke="#ffb213"/><path d="M32 21c-3 7-9 6-14 0l-4-5" stroke="#ff4c82"/></svg>Klook</>
+    case 'airalo': return <><svg viewBox="0 0 36 36" fill="none"><path d="M3 19C3 10.7 9.7 4 18 4" stroke="#FF635D" strokeWidth="5.6" strokeLinecap="round"/><path d="M10.6 19a7.4 7.4 0 0 1 14.8 0V30" stroke="#1257AC" strokeWidth="5.6" strokeLinecap="round"/><path d="M33 19a15 15 0 0 0-9-13.8" stroke="#FFAD31" strokeWidth="5.6" strokeLinecap="round"/><path d="M3.7 24a15 15 0 0 0 13.9 9V19" stroke="#E9566C" strokeWidth="5.6" strokeLinecap="round"/></svg>airalo</>
+    case 'gettransfer': return <><svg viewBox="0 0 34 34" fill="none"><circle cx="17" cy="17" r="16.5" fill="#09B47B"/><path d="m7 14 6.5-6.5L20 14h-4v6h-5v-6zm20 6-6.5 6.5L14 20h4v-6h5v6z" fill="#fff"/></svg>GetTransfer</>
+  }
+}
+
+function PartnerBar() {
+  const { t, lang, currency } = useApp()
+  return (
+    <aside className="shell partners" aria-label={t('Nos partenaires', 'Our partners')}>
+      <span className="partner-label">{t('Nos partenaires', 'Our partners')}</span>
+      {partners.map(id => <a className={`partner ${id}`} key={id} href={buildAffiliateLink(id, { lang, currency })} aria-label={partnerNames[id]} title={partnerNames[id]} target="_blank" rel="sponsored noopener noreferrer"><PartnerMark id={id} /></a>)}
+    </aside>
+  )
+}
+
+function Footer() {
+  const { t, selectTab } = useApp()
+  return (
+    <footer className="footer">
+      <div className="shell">
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <Brand />
+          <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm font-semibold">
+            {tabs.map(([id, fr, en]) => <button key={id} className="hover:text-primary" onClick={() => selectTab(id)}>{t(fr, en)}</button>)}
+          </div>
+        </div>
+        <div className="footer-end">
+          <span>© {new Date().getFullYear()} Safarcom</span>
+          <a className="inline-flex items-center gap-1.5 hover:text-primary" href="/source/index.html"><Code2 size={16}/>{t('Code source', 'Source code')}</a>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <Header />
+      <main>
+        <Hero />
+        <PartnerBar />
+        <ResultsSection />
+      </main>
+      <Footer />
+    </AppProvider>
+  )
+}
+
+
+──── src/config/affiliateLinks.ts ────
+export type PartnerId =
+  | 'skyscanner' | 'kayak' | 'expedia' | 'booking' | 'agoda' | 'hotelscom'
+  | 'discovercars' | 'rentalcars' | 'aviasales' | 'kiwicom' | 'autoeurope'
+  | 'klook' | 'airalo' | 'gettransfer'
+
+export type Currency = 'EUR' | 'USD'
+export type Language = 'fr' | 'en'
+
+export interface AffiliateParams {
+  from?: string
+  to?: string
+  query?: string
+  depart?: string
+  ret?: string
+  pax?: number
+  rooms?: number
+  lang?: Language
+  currency?: Currency
+  cabin?: string
+}
+
+export const partnerNames: Record<PartnerId, string> = {
+  skyscanner: 'Skyscanner', kayak: 'KAYAK', expedia: 'Expedia', booking: 'Booking.com',
+  agoda: 'Agoda', hotelscom: 'Hotels.com', discovercars: 'DiscoverCars', rentalcars: 'Rentalcars.com',
+  aviasales: 'Aviasales', kiwicom: 'Kiwi.com', autoeurope: 'AutoEurope', klook: 'Klook',
+  airalo: 'Airalo', gettransfer: 'GetTransfer',
+}
+
+const websites: Record<PartnerId, string> = {
+  skyscanner: 'https://www.skyscanner.net/', kayak: 'https://www.kayak.com/',
+  expedia: 'https://www.expedia.com/', booking: 'https://www.booking.com/',
+  agoda: 'https://www.agoda.com/', hotelscom: 'https://www.hotels.com/',
+  discovercars: 'https://www.discovercars.com/', rentalcars: 'https://www.rentalcars.com/',
+  aviasales: 'https://www.aviasales.com/', kiwicom: 'https://www.kiwi.com/',
+  autoeurope: 'https://www.autoeurope.com/', klook: 'https://www.klook.com/',
+  airalo: 'https://www.airalo.com/', gettransfer: 'https://gettransfer.com/',
+}
+
+export interface PartnerConfig {
+  baseUrl?: string
+  tracking?: Record<string, string>
+  redirect?: (destination: string, search: AffiliateParams) => string
+}
+
+// Configure only public affiliate identifiers here. Without a contract, use direct links.
+export const affiliateConfig: Partial<Record<PartnerId, PartnerConfig>> = {}
+
+const dayMonth = (date: string) => date.slice(8, 10) + date.slice(5, 7)
+const shortDate = (date: string) => date.slice(2).replaceAll('-', '')
+
+export function buildAffiliateLink(
+  partner: PartnerId,
+  search: AffiliateParams = {},
+  config: PartnerConfig = affiliateConfig[partner] ?? {},
+): string {
+  const { from, to, depart, ret, query, pax = 1, rooms = 1, lang = 'fr', currency = 'EUR', cabin = 'economy' } = search
+  const url = new URL(config.baseUrl || websites[partner])
+  const add = (entries: Record<string, string | number | undefined>) => {
+    for (const [name, value] of Object.entries(entries)) {
+      if (value !== undefined && value !== '') url.searchParams.set(name, String(value))
+    }
+  }
+  if (from && to && depart && /^[A-Z]{3}$/.test(from) && /^[A-Z]{3}$/.test(to)) {
+    if (partner === 'skyscanner') {
+      url.pathname = `/transport/flights/${from.toLowerCase()}/${to.toLowerCase()}/${shortDate(depart)}/${ret ? shortDate(ret) + '/' : ''}`
+      add({ adultsv2: pax, cabinclass: cabin, currency })
+    } else if (partner === 'kayak') {
+      url.pathname = `/flights/${from}-${to}/${depart}${ret ? '/' + ret : ''}/${pax}adults`
+      add({ currency, sort: 'bestflight_a' })
+    } else if (partner === 'aviasales') {
+      url.pathname = `/search/${from}${dayMonth(depart)}${to}${ret ? dayMonth(ret) : ''}${pax}`
+      add({ currency })
+    } else if (partner === 'kiwicom') {
+      url.pathname = `/${lang}/search/results/${from}/${to}/${depart}/${ret || 'no-return'}`
+      add({ adults: pax, currency })
+    } else if (partner === 'expedia') {
+      url.pathname = '/Flights-Search'
+      add({ trip: ret ? 'roundtrip' : 'oneway', leg1: `from:${from},to:${to},departure:${depart}TANYT`,
+        leg2: ret ? `from:${to},to:${from},departure:${ret}TANYT` : undefined, passengers: `adults:${pax}`, mode: 'search' })
+    }
+  } else if (query) {
+    switch (partner) {
+      case 'booking':
+        url.pathname = `/searchresults.${lang}.html`
+        add({ ss: query, checkin: depart, checkout: ret, group_adults: pax, no_rooms: rooms, selected_currency: currency })
+        break
+      case 'agoda':
+        url.pathname = '/search'
+        add({ textToSearch: query, checkIn: depart, checkOut: ret, adults: pax, rooms, currency })
+        break
+      case 'hotelscom':
+      case 'expedia':
+        url.pathname = '/Hotel-Search'
+        add({ destination: query, startDate: depart, endDate: ret, adults: pax, rooms })
+        break
+      case 'discovercars':
+      case 'rentalcars':
+      case 'autoeurope':
+        add({ location: query, pickup: depart, dropoff: ret, currency })
+        break
+      case 'klook':
+        url.pathname = `/${lang}/search/result/`
+        add({ query })
+        break
+      default: break
+    }
+  }
+  if (config.tracking) add(config.tracking)
+  return config.redirect?.(url.toString(), search) ?? url.toString()
+}
+
+
+──── src/context/AppContext.tsx ────
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import type { Currency, Language } from '../config/affiliateLinks'
+
+export type Tab = 'flights' | 'hotels' | 'cars' | 'deals' | 'guides'
+export type TripType = 'round' | 'oneway'
+export type Cabin = 'economy' | 'premiumeconomy' | 'business' | 'first'
+export type Transmission = 'all' | 'manual' | 'automatic'
+
+export interface SearchRequest {
+  tab: Tab
+  query: string
+  from?: string
+  to?: string
+  tripType?: TripType
+  depart?: string
+  ret?: string
+  pax?: number
+  cabin?: Cabin
+  direct?: boolean
+  rooms?: number
+  transmission?: Transmission
+}
+
+interface AppState {
+  tab: Tab
+  selectTab: (tab: Tab) => void
+  search: SearchRequest | null
+  runSearch: (request: SearchRequest) => void
+  resetSearch: () => void
+  formVersion: number
+  resultsRef: RefObject<HTMLElement | null>
+  lang: Language
+  setLang: (lang: Language) => void
+  t: (fr: string, en: string) => string
+  currency: Currency
+  setCurrency: (value: Currency) => void
+  money: (value: number) => string
+  favorites: string[]
+  toggleFavorite: (code: string) => void
+  savedOpen: boolean
+  setSavedOpen: (show: boolean) => void
+}
+
+const AppContext = createContext<AppState | null>(null)
+
+function readPreference(key: string): string | null {
+  try { return localStorage.getItem(`safarcom.${key}`) } catch { return null }
+}
+
+function savedPlaces(): string[] {
+  try {
+    const saved: unknown = JSON.parse(readPreference('favorites') || '[]')
+    return Array.isArray(saved) ? saved.filter(s => typeof s === 'string') : []
+  } catch { return [] }
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [tab, setTab] = useState<Tab>('flights')
+  const [search, setSearch] = useState<SearchRequest | null>(null)
+  const [formVersion, setFormVersion] = useState(0)
+  const [lang, setLang] = useState<Language>(() => readPreference('lang') === 'en' ? 'en' : 'fr')
+  const [currency, setCurrency] = useState<Currency>(() => readPreference('currency') === 'USD' ? 'USD' : 'EUR')
+  const [favorites, setFavorites] = useState<string[]>(savedPlaces)
+  const [savedOpen, setSavedOpen] = useState(false)
+  const resultsRef = useRef<HTMLElement>(null)
+  const t = (fr: string, en: string) => lang === 'fr' ? fr : en
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.title = lang === 'fr' ? 'Safarcom — Vols, hôtels et voitures' : 'Safarcom — Flights, hotels and cars'
+    try {
+      localStorage.setItem('safarcom.lang', lang)
+      localStorage.setItem('safarcom.currency', currency)
+      localStorage.setItem('safarcom.favorites', JSON.stringify(favorites))
+    } catch { /* Browsing without storage still supports in-memory preferences. */ }
+  }, [lang, currency, favorites])
+
+  function runSearch(request: SearchRequest) {
+    setTab(request.tab)
+    setSearch({ ...request })
+    setFormVersion(version => version + 1)
+    setSavedOpen(false)
+  }
+
+  useEffect(() => {
+    if (!search) return
+    const frame = requestAnimationFrame(() => {
+      if (resultsRef.current) resultsRef.current.scrollIntoView({ behavior: 'smooth' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [search])
+
+  function selectTab(next: Tab) {
+    setTab(next)
+    setSearch(null)
+    setSavedOpen(false)
+    setFormVersion(version => version + 1)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function toggleFavorite(code: string) {
+    setFavorites(current => current.includes(code) ? current.filter(id => id !== code) : [...current, code])
+  }
+
+  // Fixed illustrative conversion for the demo catalogue, not a live exchange rate.
+  const formatter = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', {
+    style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0,
+  })
+  const money = (eur: number) => formatter.format(currency === 'USD' ? eur * 1.1 : eur)
+
+  return <AppContext.Provider value={{
+    tab, selectTab, search, runSearch, resetSearch: () => selectTab(tab), resultsRef, formVersion,
+    lang, setLang, currency, setCurrency, t, money, favorites, toggleFavorite, savedOpen, setSavedOpen,
+  }}>{children}</AppContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components -- Public reader for this provider.
+export function useApp() {
+  const value = useContext(AppContext)
+  if (!value) throw new Error('useApp requires AppProvider')
+  return value
+}
+
+
+──── src/data/mockData.ts ────
+import type { Language, PartnerId } from '../config/affiliateLinks'
+
+export interface Airport {
+  code: string
+  name: string
+  city: string
+  country: string
+  en?: string
+  aliases?: string[]
+  cityCode?: string
+}
+
+// Curated airports always come before the downloaded directory.
+export const FALLBACK_AIRPORTS: Airport[] = [
+  { code: 'ORY', city: 'Paris', name: 'Paris-Orly', country: 'FR', aliases: ['باريس', 'أورلي', 'par'] },
+  { code: 'AGA', city: 'Agadir', name: 'Agadir Al Massira', country: 'MA', aliases: ['أكادير', 'أغادير', 'أڭادير', 'اكادير'] },
+  { code: 'RAK', city: 'Marrakech', name: 'Marrakech Ménara', country: 'MA', aliases: ['مراكش', 'Marrakesh'] },
+  { code: 'CMN', city: 'Casablanca', name: 'Mohammed V International', country: 'MA', aliases: ['الدار البيضاء', 'الدارالبيضاء', 'كازابلانكا', 'Casa'] },
+  { code: 'TNG', city: 'Tanger', en: 'Tangier', name: 'Tanger Ibn Battouta', country: 'MA', aliases: ['طنجة'] },
+  { code: 'FEZ', city: 'Fès', en: 'Fez', name: 'Fès Saïss', country: 'MA', aliases: ['فاس', 'Fez'] },
+  { code: 'RBA', city: 'Rabat', name: 'Rabat-Salé', country: 'MA', aliases: ['الرباط', 'رباط'] },
+  { code: 'CDG', city: 'Paris', name: 'Paris Charles de Gaulle', country: 'FR', aliases: ['باريس', 'شارل ديغول', 'Roissy', 'par'] },
+  { code: 'DXB', city: 'Dubaï', en: 'Dubai', name: 'Dubai International', country: 'AE', aliases: ['دبي'] },
+  { code: 'BCN', city: 'Barcelone', en: 'Barcelona', name: 'Barcelona-El Prat', country: 'ES', aliases: ['برشلونة'] },
+  { code: 'IST', city: 'Istanbul', name: 'Istanbul Airport', country: 'TR', aliases: ['إسطنبول', 'اسطنبول'] },
+  { code: 'LHR', city: 'Londres', en: 'London', name: 'London Heathrow', country: 'GB', aliases: ['لندن', 'LON'] },
+  { code: 'FCO', city: 'Rome', name: 'Rome Fiumicino', country: 'IT', aliases: ['Roma', 'روما'] },
+  { code: 'LIS', city: 'Lisbonne', en: 'Lisbon', name: 'Humberto Delgado', country: 'PT', aliases: ['Lisboa', 'لشبونة'] },
+  { code: 'JTR', city: 'Santorin', en: 'Santorini', name: 'Santorini Thira', country: 'GR', aliases: ['سانتوريني'] },
+  { code: 'DPS', city: 'Bali', name: 'Denpasar Ngurah Rai', country: 'ID', aliases: ['بالي', 'Denpasar'] },
+  { code: 'HND', city: 'Tokyo', name: 'Tokyo Haneda', country: 'JP', aliases: ['طوكيو', 'TYO'] },
+  { code: 'JFK', city: 'New York', name: 'John F. Kennedy International', country: 'US', aliases: ['NYC', 'نيويورك'] },
+  { code: 'MAD', city: 'Madrid', name: 'Adolfo Suárez Madrid-Barajas', country: 'ES', aliases: ['مدريد'] },
+  { code: 'BRU', city: 'Bruxelles', en: 'Brussels', name: 'Brussels Airport', country: 'BE', aliases: ['بروكسل'] },
+  { code: 'AMS', city: 'Amsterdam', name: 'Schiphol', country: 'NL' },
+  { code: 'LYS', city: 'Lyon', name: 'Lyon-Saint-Exupéry', country: 'FR' },
+  { code: 'MRS', city: 'Marseille', name: 'Marseille Provence', country: 'FR' },
+  { code: 'DOH', city: 'Doha', name: 'Hamad International', country: 'QA', aliases: ['الدوحة'] },
+  { code: 'CAI', city: 'Le Caire', en: 'Cairo', name: 'Cairo International', country: 'EG', aliases: ['القاهرة'] },
+  { code: 'TUN', city: 'Tunis', name: 'Tunis Carthage', country: 'TN', aliases: ['تونس'] },
+  { code: 'ALG', city: 'Alger', en: 'Algiers', name: 'Houari Boumédiène', country: 'DZ', aliases: ['الجزائر'] },
+  { code: 'BVA', city: 'Paris', name: 'Paris-Beauvais', country: 'FR', aliases: ['Beauvais', 'باريس'] },
+]
+
+export const normalize = (value = '') => value.toLowerCase().normalize('NFD')
+  .replace(/\p{M}/gu, '').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ـ/g, '')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+const regions = {
+  fr: new Intl.DisplayNames('fr', { type: 'region' }), en: new Intl.DisplayNames('en', { type: 'region' }),
+  ar: new Intl.DisplayNames('ar', { type: 'region' }),
+}
+const countryCache = new Map<string, string>()
+export function countryName(country: string, lang: Language | 'ar'): string {
+  if (!/^[A-Z]{2}$/.test(country)) return country
+  const key = country + lang
+  if (!countryCache.has(key)) countryCache.set(key, regions[lang].of(country) || country)
+  return countryCache.get(key)!
+}
+
+export function airportCity(a: Airport, lang: Language) {
+  return lang === 'en' && a.en ? a.en : a.city
+}
+const index = new WeakMap<Airport, string>()
+export function airportTerms(a: Airport) {
+  if (!index.has(a)) index.set(a, normalize([a.code, a.cityCode, a.city, a.en, a.name, a.country,
+    countryName(a.country, 'fr'), countryName(a.country, 'en'), countryName(a.country, 'ar'), ...(a.aliases ?? [])].join(' ')))
+  return index.get(a)!
+}
+
+export function exactAirport(value: string, airports = FALLBACK_AIRPORTS) {
+  const code = (value.match(/\(([a-z]{3})\)\s*$/i)?.[1] || value.trim()).toUpperCase()
+  const q = normalize(value)
+  if (!q) return undefined
+  return airports.find(a => a.code === code) || airports.find(a => [a.city, a.en, a.name, ...(a.aliases ?? [])].some(s => s && normalize(s) === q))
+}
+
+export function matchCityKey(value: string) {
+  return normalize(exactAirport(value)?.city ?? value)
+}
+
+export function cityMatches(code: string, query: string) {
+  const a = FALLBACK_AIRPORTS.find(airport => airport.code === code)
+  const q = normalize(query)
+  return !q || !!a && (normalize(a.city) === matchCityKey(query) || airportTerms(a).includes(q))
+}
+
+export function iataCode(value?: string) {
+  if (!value) return ''
+  return (value.trim().match(/(?:^|\()([a-z]{3})\)?$/i)?.[1] || '').toUpperCase()
+}
+
+export function city(code: string, lang: Language) {
+  const a = FALLBACK_AIRPORTS.find(item => item.code === code)
+  return a ? airportCity(a, lang) : code
+}
+export function country(code: string, lang: Language) {
+  const a = FALLBACK_AIRPORTS.find(item => item.code === code)
+  return a ? countryName(a.country, lang) : ''
+}
+export const photo = (name: string) => `/images/${name}.webp`
+
+export function dateISO(offset = 0) {
+  const date = new Date()
+  date.setDate(date.getDate() + offset)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+export function displayDate(iso: string, lang: Language) {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  })
+}
+export function formatDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60)
+  const mins = minutes % 60
+  return hours ? `${hours} h${mins ? ' ' + String(mins).padStart(2, '0') : ''}` : `${mins} min`
+}
+
+export interface Offer { partner: PartnerId; price: number }
+export function minOffer(offers: Offer[]) {
+  return offers.reduce((best, next) => next.price < best.price ? next : best)
+}
+function offers(price: number, partners: PartnerId[]): Offer[] {
+  return partners.map((partner, i) => ({ partner, price: price + Math.round(i * (2 + price * 0.035)) }))
+}
+export interface Flight {
+  id: string
+  fromCode: string
+  toCode: string
+  airline: string
+  departure: string
+  arrival: string
+  duration: number
+  stops: number
+  offers: Offer[]
+}
+function flight(id: string, fromCode: string, toCode: string, airline: string, departure: string,
+  arrival: string, duration: number, price: number, stops = 0): Flight {
+  return { id, fromCode, toCode, airline, departure, arrival, duration, stops,
+    offers: offers(price, ['aviasales', 'skyscanner', 'kiwicom', 'kayak', 'expedia']) }
+}
+
+export const FLIGHTS: Flight[] = [
+  flight('f-aga-to', 'ORY', 'AGA', 'Transavia', '07:10', '10:40', 210, 89),
+  flight('f-aga-ory-to', 'AGA', 'ORY', 'Transavia', '11:25', '14:55', 210, 95),
+  flight('f-ory-rak', 'ORY', 'RAK', 'Transavia', '09:00', '12:15', 195, 69),
+  flight('f-rak-ory', 'RAK', 'ORY', 'Royal Air Maroc', '14:30', '17:45', 195, 78),
+  flight('f-cdg-rak', 'CDG', 'RAK', 'Air France', '12:40', '16:00', 200, 118),
+  flight('f-ory-cmn', 'ORY', 'CMN', 'Royal Air Maroc', '08:40', '11:50', 190, 109),
+  flight('f-cmn-ory', 'CMN', 'ORY', 'Royal Air Maroc', '16:20', '19:30', 190, 99),
+  flight('f-ory-tng', 'ORY', 'TNG', 'Transavia', '10:10', '12:55', 165, 75),
+  flight('f-ory-fez', 'ORY', 'FEZ', 'Transavia', '08:30', '11:30', 180, 65),
+  flight('f-ory-rba', 'ORY', 'RBA', 'Royal Air Maroc', '17:35', '20:30', 175, 107),
+  flight('f-ory-bcn', 'ORY', 'BCN', 'Vueling', '08:30', '10:15', 105, 49),
+  flight('f-bcn-ory', 'BCN', 'ORY', 'Vueling', '19:40', '21:25', 105, 52),
+  flight('f-ory-ist', 'ORY', 'IST', 'Transavia', '09:20', '14:55', 215, 129),
+  flight('f-cdg-ist', 'CDG', 'IST', 'Turkish Airlines', '12:00', '17:40', 220, 160),
+  flight('f-ist-cdg', 'IST', 'CDG', 'Turkish Airlines', '16:20', '18:00', 220, 175),
+  flight('f-cdg-dxb', 'CDG', 'DXB', 'Emirates', '10:10', '19:50', 400, 329),
+  flight('f-ory-dxb', 'ORY', 'DXB', 'Pegasus', '08:10', '21:30', 620, 259, 1),
+  flight('f-dxb-cdg', 'DXB', 'CDG', 'Emirates', '08:10', '12:30', 440, 309),
+  flight('f-ory-fco', 'ORY', 'FCO', 'Vueling', '11:15', '13:20', 125, 59),
+  flight('f-ory-lis', 'ORY', 'LIS', 'TAP Air Portugal', '11:15', '12:50', 155, 64),
+  flight('f-cdg-lhr', 'CDG', 'LHR', 'Air France', '12:45', '13:05', 80, 92),
+  flight('f-lhr-cdg', 'LHR', 'CDG', 'British Airways', '16:15', '18:35', 80, 102),
+  flight('f-ory-jtr', 'ORY', 'JTR', 'Transavia', '06:05', '10:30', 205, 145),
+  flight('f-cdg-dps', 'CDG', 'DPS', 'Qatar Airways', '16:00', '17:45', 1125, 619, 1),
+  flight('f-cdg-hnd', 'CDG', 'HND', 'Air France', '12:00', '09:40', 820, 799),
+  flight('f-cdg-jfk', 'CDG', 'JFK', 'Air France', '09:05', '11:45', 520, 349),
+  flight('f-jfk-cdg', 'JFK', 'CDG', 'Delta', '19:30', '08:45', 435, 429),
+  flight('f-lhr-jfk', 'LHR', 'JFK', 'British Airways', '12:10', '15:05', 475, 390),
+  flight('f-cmn-dxb', 'CMN', 'DXB', 'Emirates', '14:45', '01:15', 450, 489),
+  flight('f-cmn-ist', 'CMN', 'IST', 'Turkish Airlines', '10:10', '16:40', 270, 229),
+  flight('f-aga-cmn', 'AGA', 'CMN', 'Royal Air Maroc', '07:00', '08:05', 65, 79),
+  flight('f-cmn-aga', 'CMN', 'AGA', 'Royal Air Maroc', '18:00', '19:00', 60, 84),
+  flight('f-bru-aga', 'BRU', 'AGA', 'TUI fly', '10:00', '13:55', 235, 119),
+  flight('f-lys-aga', 'LYS', 'AGA', 'easyJet', '12:00', '15:10', 190, 109),
+  flight('f-mad-rak', 'MAD', 'RAK', 'Iberia', '09:10', '11:10', 120, 79),
+  flight('f-mrs-tun', 'MRS', 'TUN', 'Tunisair', '10:30', '12:10', 100, 125),
+  flight('f-ory-alg', 'ORY', 'ALG', 'Air Algérie', '16:30', '18:45', 135, 155),
+]
+
+type LocalText = [string, string]
+export interface Destination { code: string; origin: string; image: string; guide: LocalText[] }
+export const DESTINATIONS: Destination[] = [
+  { code: 'RAK', origin: 'ORY', image: 'marrakech', guide: [
+    ['Parcourez les ruelles de la médina avant l’animation des souks.', 'Wander the medina lanes before the souks get busy.'],
+    ['Déjeunez dans le patio d’un riad, puis explorez le jardin Majorelle.', 'Have lunch in a riad courtyard, then explore Jardin Majorelle.'],
+    ['Regardez le soleil descendre sur Jemaa el-Fna depuis une terrasse.', 'Watch the sun go down over Jemaa el-Fna from a rooftop.'],
+  ] },
+  { code: 'BCN', origin: 'ORY', image: 'barcelona', guide: [
+    ['Commencez par les mosaïques du parc Güell et la vue sur la mer.', 'Start with Park Güell’s mosaics and sea views.'],
+    ['Descendez vers la Sagrada Família, puis faites une pause à Gràcia.', 'Head down to the Sagrada Família and take a break in Gràcia.'],
+    ['Promenez-vous dans El Born avant de partager des tapas.', 'Stroll around El Born before sharing a few tapas.'],
+  ] },
+  { code: 'IST', origin: 'ORY', image: 'istanbul', guide: [
+    ['Découvrez les coupoles de Sultanahmet à la lumière du matin.', 'Discover the domes of Sultanahmet in the morning light.'],
+    ['Traversez le Bosphore en ferry pour déjeuner à Kadıköy.', 'Cross the Bosphorus by ferry for lunch in Kadıköy.'],
+    ['Savourez un thé face au coucher de soleil sur la Corne d’Or.', 'Sip tea as the sun sets over the Golden Horn.'],
+  ] },
+  { code: 'DXB', origin: 'CDG', image: 'dubai', guide: [
+    ['Commencez dans les ruelles historiques d’Al Fahidi.', 'Start in the historic lanes of Al Fahidi.'],
+    ['Traversez la crique en abra et flânez dans les souks de Deira.', 'Cross the creek by abra and browse the souks of Deira.'],
+    ['Rejoignez le front de mer pour voir la ville s’illuminer.', 'Head to the waterfront to see the city light up.'],
+  ] },
+  { code: 'AGA', origin: 'ORY', image: 'agadir', guide: [
+    ['Profitez de la fraîcheur du matin pour marcher le long de la baie.', 'Enjoy the cool morning air with a walk along the bay.'],
+    ['Goûtez les fruits de saison au marché Souk El Had.', 'Try seasonal fruit at Souk El Had.'],
+    ['Admirez la baie et les lumières du port depuis Agadir Oufella.', 'See the bay and the lights of the port from Agadir Oufella.'],
+  ] },
+  { code: 'ORY', origin: 'AGA', image: 'paris', guide: [
+    ['Remontez les rues de Montmartre jusqu’au Sacré-Cœur.', 'Wander uphill through Montmartre to the Sacré-Cœur.'],
+    ['Pique-niquez aux Tuileries avant de longer les quais de Seine.', 'Picnic in the Tuileries before walking along the Seine.'],
+    ['Terminez au Trocadéro avec une vue sur la tour Eiffel.', 'Finish at the Trocadéro with views of the Eiffel Tower.'],
+  ] },
+  { code: 'FCO', origin: 'ORY', image: 'rome', guide: [
+    ['Explorez le Colisée et les vestiges du Forum romain.', 'Explore the Colosseum and the ruins of the Roman Forum.'],
+    ['Faites une halte autour de la place Navone pour une glace.', 'Pause near Piazza Navona for a gelato.'],
+    ['Dînez dans une trattoria du Trastevere.', 'Dine in a little trattoria in Trastevere.'],
+  ] },
+  { code: 'LIS', origin: 'ORY', image: 'lisbon', guide: [
+    ['Suivez les ruelles pavées de l’Alfama jusqu’à un belvédère.', 'Follow Alfama’s cobbled streets to a viewpoint.'],
+    ['Découvrez les azulejos avant une pause gourmande à Belém.', 'Look for azulejos before a sweet break in Belém.'],
+    ['Suivez le Tage à pied jusqu’au coucher du soleil.', 'Stroll along the Tagus at sunset.'],
+  ] },
+  { code: 'LHR', origin: 'CDG', image: 'london', guide: [
+    ['Promenez-vous de Westminster au quartier de South Bank.', 'Walk from Westminster to the South Bank.'],
+    ['Composez un déjeuner au fil des étals de Borough Market.', 'Build your lunch from the stalls at Borough Market.'],
+    ['Rejoignez les théâtres et les lumières du West End.', 'Explore the theatres and lights of the West End.'],
+  ] },
+  { code: 'JTR', origin: 'ORY', image: 'santorini', guide: [
+    ['Photographiez les façades blanches et bleues de Fira.', 'Photograph Fira’s white and blue facades.'],
+    ['Rejoignez les plages volcaniques de la côte est.', 'Head to the volcanic beaches of the east coast.'],
+    ['Installez-vous à Oia face à la caldeira.', 'Find a spot in Oia overlooking the caldera.'],
+  ] },
+  { code: 'DPS', origin: 'CDG', image: 'bali', guide: [
+    ['Partez tôt pour découvrir les rizières autour d’Ubud.', 'Head out early to discover the rice fields around Ubud.'],
+    ['Faites une pause dans une petite cantine traditionnelle.', 'Pause for lunch at a traditional warung.'],
+    ['Écoutez la musique balinaise dans le centre d’Ubud.', 'Listen to Balinese music in central Ubud.'],
+  ] },
+  { code: 'HND', origin: 'CDG', image: 'tokyo', guide: [
+    ['Découvrez le temple Sensō-ji et les rues d’Asakusa.', 'Visit Sensō-ji temple and the streets of Asakusa.'],
+    ['Traversez le parc de Ueno avant un bol de ramen.', 'Cross Ueno Park before a bowl of ramen.'],
+    ['Explorez les enseignes lumineuses de Shinjuku.', 'Explore the bright neon streets of Shinjuku.'],
+  ] },
+]
+
+function hotel(id: string, code: string, name: string, stars: number, price: number) {
+  return { id, code, name, stars, offers: offers(price, ['booking', 'agoda', 'hotelscom']) }
+}
+export const HOTELS = [
+  hotel('riad', 'RAK', 'Riad Jasmin', 4, 68), hotel('terra', 'BCN', 'Casa Terra', 4, 105),
+  hotel('bosphore', 'IST', 'Bosphorus House', 5, 94), hotel('skyline', 'DXB', 'Skyline Residence', 5, 165),
+  hotel('atlas', 'AGA', 'Atlas Océan', 4, 78), hotel('bellevue', 'ORY', 'Hôtel Bellevue', 4, 128),
+]
+function car(id: string, name: string, codes: string[], seats: number, bags: number, automatic: boolean, price: number) {
+  return { id, name, codes, seats, bags, transmission: automatic ? 'automatic' : 'manual',
+    offers: offers(price, ['discovercars', 'rentalcars', 'autoeurope']) }
+}
+export const CARS = [
+  car('clio', 'Renault Clio', ['AGA', 'RAK', 'ORY', 'CMN', 'LIS', 'RBA'], 5, 2, false, 21),
+  car('duster', 'Dacia Duster', ['RAK', 'AGA', 'FEZ', 'IST', 'CMN', 'TNG'], 5, 4, false, 36),
+  car('fiat', 'Fiat 500', ['BCN', 'LIS', 'FCO', 'ORY', 'JTR'], 4, 1, true, 27),
+  car('mercedes', 'Mercedes Classe E', ['DXB', 'IST', 'ORY', 'LHR', 'BCN'], 5, 3, true, 83),
+  car('golf', 'Volkswagen Golf', ['ORY', 'AGA', 'CMN', 'RAK', 'BCN', 'FCO', 'LHR'], 5, 3, true, 39),
+  car('corolla', 'Toyota Corolla', ['IST', 'HND', 'DXB', 'DPS', 'RBA', 'TNG', 'FEZ'], 5, 3, true, 32),
+]
+
+export interface Deal {
+  id: string
+  code: string
+  image: string
+  title: LocalText
+  description: LocalText
+  was: number
+  offers: Offer[]
+}
+export const DEALS: Deal[] = [
+  { id: 'd-agadir', code: 'AGA', image: 'agadir', title: ['Évasion à Agadir', 'Escape to Agadir'], description: ['Séjour de 3 nuits en bord de mer', '3 nights by the sea'], was: 249, offers: offers(195, ['booking', 'agoda']) },
+  { id: 'd-rome', code: 'FCO', image: 'rome', title: ['Week-end à Rome', 'Weekend in Rome'], description: ['2 nuits au cœur de la ville', '2 nights in the city center'], was: 225, offers: offers(175, ['hotelscom', 'expedia']) },
+  { id: 'd-lisbon', code: 'LIS', image: 'lisbon', title: ['Virée à Lisbonne', 'Explore Lisbon'], description: ['Voiture de location • 3 jours', 'Rental car • 3 days'], was: 99, offers: offers(69, ['discovercars', 'rentalcars']) },
+  { id: 'd-rak', code: 'RAK', image: 'riad', title: ['Un riad à Marrakech', 'A riad in Marrakech'], description: ['2 nuits dans la médina', '2 nights in the medina'], was: 169, offers: offers(125, ['booking', 'agoda']) },
+  { id: 'd-bcn', code: 'BCN', image: 'barcelona', title: ['Cap sur Barcelone', 'Discover Barcelona'], description: ['Voiture de location • 4 jours', 'Rental car • 4 days'], was: 145, offers: offers(102, ['autoeurope', 'discovercars']) },
+  { id: 'd-paris', code: 'ORY', image: 'paris', title: ['Parenthèse à Paris', 'A break in Paris'], description: ['Séjour de 2 nuits', '2-night city break'], was: 299, offers: offers(218, ['hotelscom', 'agoda']) },
+]
+
+
+──── src/components/SearchCard.tsx ────
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
+import { Armchair, ArrowRightLeft, BedDouble, CalendarDays, CarFront, Check, ChevronDown, ChevronLeft, ChevronRight, MapPin, Minus, Plane, PlaneLanding, PlaneTakeoff, Plus, Search, UsersRound, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useApp } from '../context/AppContext'
+import type { Cabin, SearchRequest, Transmission, TripType } from '../context/AppContext'
+import { CARS, DESTINATIONS, FALLBACK_AIRPORTS, HOTELS, airportCity, airportTerms, countryName, dateISO, displayDate, exactAirport, normalize } from '../data/mockData'
+import type { Airport } from '../data/mockData'
+import { usePopup } from '../usePopup'
+
+const AIRPORTS_URL = 'https://api.travelpayouts.com/data/en/airports.json'
+const CITIES_URL = 'https://api.travelpayouts.com/data/en/cities.json'
+type Place = Airport | string
+type TravelAirport = { code: string; city_code?: string; country_code: string; name: string; iata_type?: string; city_name?: string }
+type TravelCity = { code: string; name: string }
+
+async function directory<T>(url: string): Promise<T[]> {
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), 9000)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) return []
+    const data: unknown = await response.json()
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  } finally { window.clearTimeout(timeout) }
+}
+
+function uniqueAirports(entries: Airport[]): Airport[] {
+  const seen = new Set<string>()
+  return entries.filter(a => {
+    if (!a.name || !/^[A-Z]{3}$/.test(a.code) || seen.has(a.code)) return false
+    seen.add(a.code)
+    return true
+  })
+}
+
+let localRequest: Promise<Airport[]> | undefined
+let worldRequest: Promise<Airport[]> | undefined
+let currentAirports = FALLBACK_AIRPORTS
+function useAirports(enabled: boolean) {
+  const [airports, setAirports] = useState(currentAirports)
+  useEffect(() => {
+    if (!enabled) return
+    let mounted = true
+    localRequest ??= directory<Airport>('/data/airports.json').then(rows => uniqueAirports([...FALLBACK_AIRPORTS, ...rows]))
+    worldRequest ??= Promise.all([localRequest, directory<TravelAirport>(AIRPORTS_URL), directory<TravelCity>(CITIES_URL)])
+      .then(([local, remote, cities]) => {
+        const cityNames = new Map(cities.map(c => [c.code, c.name]))
+        const nearby = new Map(local.map(a => [a.code, a.city]))
+        const global: Airport[] = remote.filter(a => a && (!a.iata_type || a.iata_type === 'airport') && a.name && a.code).map(a => ({
+          code: a.code, name: a.name, country: a.country_code ?? '', cityCode: a.city_code,
+          city: a.city_name || cityNames.get(a.city_code || a.code) || nearby.get(a.code) || a.name,
+        }))
+        return uniqueAirports([...FALLBACK_AIRPORTS, ...global, ...local])
+      }).catch(() => localRequest!)
+    const update = (next: Airport[]) => {
+      if (mounted) { currentAirports = next; setAirports(next) }
+    }
+    localRequest.then(update)
+    worldRequest.then(update)
+    return () => { mounted = false }
+  }, [enabled])
+  return airports
+}
+
+function PlaceInput({ name, label, placeholder, icon: Icon, value, options, onChange, flight = false }: {
+  name: string; label: string; placeholder: string; icon: LucideIcon; value: Place; options: Airport[]
+  onChange: (value: Place) => void; flight?: boolean
+}) {
+  const { lang, t } = useApp()
+  const { ref, open, setOpen } = usePopup()
+  const input = useRef<HTMLInputElement>(null)
+  const id = useId()
+  const [cursor, setCursor] = useState(-1)
+  const selected = typeof value === 'object'
+  const text = selected ? airportCity(value, lang) + (flight ? ` (${value.code})` : '') : value
+  const items = useMemo(() => {
+    if (!open) return []
+    const q = selected ? '' : normalize(value)
+    if (!q) return options.slice(0, 10)
+    const matches = options.filter(a => airportTerms(a).includes(q))
+    const exact = matches.find(a => a.code.toLowerCase() === q)
+    return (exact ? [exact, ...matches.filter(a => a !== exact)] : matches).slice(0, 12)
+  }, [open, value, selected, options])
+
+  const choose = (a: Airport) => {
+    onChange(a)
+    setOpen(false)
+    setCursor(-1)
+    input.current?.blur()
+  }
+  function keys(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter' && open && cursor >= 0 && items[cursor]) {
+      event.preventDefault()
+      choose(items[cursor])
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setOpen(true)
+      const next = event.key === 'ArrowDown' ? Math.min(cursor + 1, items.length - 1) : Math.max(0, cursor - 1)
+      setCursor(next)
+      document.getElementById(`${id}-${next}`)?.scrollIntoView({ block: 'nearest' })
+    }
+  }
+  return <div className={`input-wrap place-${name}`} ref={ref}>
+    <label className={`field place-field ${open ? 'field-open' : ''}`}>
+      <Icon className="field-icon" strokeWidth={1.9} />
+      <span className="field-body">
+        <span className="field-label">{label}</span>
+        <input name={name} ref={input} role="combobox" aria-label={label} aria-expanded={open} aria-controls={id}
+          aria-autocomplete="list" aria-activedescendant={cursor >= 0 ? `${id}-${cursor}` : undefined}
+          autoComplete="off" spellCheck={false} value={text} placeholder={placeholder}
+          onFocus={e => { e.currentTarget.select(); setCursor(-1); setOpen(true) }}
+          onClick={e => { if (selected) e.currentTarget.select(); setOpen(true) }} onKeyDown={keys}
+          onChange={e => { onChange(e.target.value); setOpen(true); setCursor(-1) }} />
+      </span>
+    </label>
+    {open && text && <button type="button" className="clear-input" aria-label={`${t('Effacer', 'Clear')} ${label}`} onClick={() => {
+      onChange(''); setCursor(-1); input.current?.focus()
+    }}><X size={15} /></button>}
+    {open && <div id={id} role="listbox" aria-label={label} className="popup places-menu">
+      {items.map((a, i) => <button type="button" key={`${a.code}-${a.name}`} id={`${id}-${i}`} role="option"
+        aria-selected={i === cursor} className="pop-option place-option" onMouseDown={e => e.preventDefault()} onClick={() => choose(a)}>
+        {flight ? <Plane size={18} /> : <MapPin size={18} />}
+        <span><strong>{airportCity(a, lang)}</strong><small>{flight && `${a.name} · `}{countryName(a.country, lang)}</small></span>
+        {flight && <b>{a.code}</b>}
+      </button>)}
+      {!items.length && <p className="p-3 text-sm text-slate-500">{t('Aucune suggestion. Vous pouvez lancer la recherche.', 'No suggestions. You can still search.')}</p>}
+    </div>}
+  </div>
+}
+
+function DateField({ value, onChange, label, name, min, disabled = false }: {
+  value: string; onChange: (value: string) => void; label: string; name: 'depart' | 'ret'; min: string; disabled?: boolean
+}) {
+  const { t, lang } = useApp()
+  const { open, setOpen, ref } = usePopup()
+  const [view, setView] = useState(value.slice(0, 7))
+  const [year, month] = view.split('-').map(Number)
+  const first = new Date(year, month - 1, 1)
+  const firstDay = (first.getDay() + 6) % 7
+  const days = new Date(year, month, 0).getDate()
+  const weekdays = lang === 'fr' ? ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+  function turnPage(direction: number) {
+    const next = new Date(year, month - 1 + direction, 1)
+    setView(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`)
+  }
+  function toggle() {
+    setView(value.slice(0, 7))
+    setOpen(!open)
+  }
+  const commit = (next: string) => {
+    if (next && next >= min) onChange(next)
+    setOpen(false)
+  }
+  return <div ref={ref} className={`input-wrap date-${name}`}>
+    <label className={`field date-field ${open && !disabled ? 'field-open' : ''} ${disabled ? 'is-disabled' : ''}`}>
+      <CalendarDays className="field-icon" strokeWidth={1.9} />
+      <span className="field-body">
+        <span className="field-label">{label}</span>
+        <span className="field-text">{disabled ? '—' : displayDate(value, lang)}</span>
+      </span>
+      <input type="date" name={name} value={value} aria-label={label} min={min} disabled={disabled}
+        onClick={e => { e.preventDefault(); toggle() }} onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() }
+        }} onChange={e => commit(e.target.value)} />
+    </label>
+    {open && !disabled && <div className="popup calendar" role="group" aria-label={label}>
+      <div className="calendar-title">
+        <button type="button" disabled={view <= min.slice(0, 7)} onClick={() => turnPage(-1)} aria-label={t('Mois précédent', 'Previous month')}><ChevronLeft size={17} /></button>
+        <strong>{first.toLocaleDateString(lang, { month: 'long', year: 'numeric' })}</strong>
+        <button type="button" onClick={() => turnPage(1)} aria-label={t('Mois suivant', 'Next month')}><ChevronRight size={17} /></button>
+      </div>
+      <div className="calendar-grid">
+        {weekdays.map(day => <span key={day}>{day}</span>)}
+        {Array.from({ length: firstDay }, (_, i) => <i key={i} />)}
+        {Array.from({ length: days }, (_, i) => {
+          const iso = `${view}-${String(i + 1).padStart(2, '0')}`
+          return <button type="button" key={iso} disabled={iso < min} aria-label={displayDate(iso, lang)} aria-pressed={value === iso} onClick={() => commit(iso)}>{i + 1}</button>
+        })}
+      </div>
+    </div>}
+  </div>
+}
+
+function OptionMenu<T extends string>({ label, value, options, onChange, icon: Icon }: {
+  label: string; value: T; options: Record<T, string>; onChange: (v: T) => void; icon: LucideIcon
+}) {
+  const { open, ref, setOpen } = usePopup()
+  return <div ref={ref} className="option-wrap">
+    <button type="button" className="top-button" aria-expanded={open} aria-label={`${label} : ${options[value]}`} onClick={() => setOpen(!open)}>
+      <Icon size={18} />{options[value]}<ChevronDown size={15} />
+    </button>
+    {open && <div className="popup small-menu">
+      {(Object.keys(options) as T[]).map(key => <button type="button" className="pop-option" key={key} aria-pressed={key === value}
+        onClick={() => { onChange(key); setOpen(false) }}>{options[key]} {value === key && <Check size={16} className="ml-auto text-primary" />}</button>)}
+    </div>}
+  </div>
+}
+
+function Counter({ value, setValue, room = false }: { value: number; setValue: (n: number) => void; room?: boolean }) {
+  const { t } = useApp()
+  const { open, setOpen, ref } = usePopup()
+  const label = room ? t('Chambres', 'Rooms') : t('Adultes', 'Adults')
+  const word = room ? t('chambre', 'room') : t('adulte', 'adult')
+  return <div className="option-wrap" ref={ref}>
+    <button type="button" className="top-button" onClick={() => setOpen(!open)} aria-expanded={open}>
+      {room ? <BedDouble size={18} /> : <UsersRound size={18} />}{value} {word}{value > 1 && 's'}<ChevronDown size={15} />
+    </button>
+    {open && <div className="popup counter-menu">
+      <div className="flex items-center gap-3">
+        <strong className="mr-auto">{label}</strong>
+        <button type="button" disabled={value <= 1} aria-label={t('Diminuer', 'Decrease')} onClick={() => setValue(value - 1)}><Minus size={15} /></button>
+        <span aria-live="polite">{value}</span>
+        <button type="button" disabled={value >= 9} aria-label={t('Augmenter', 'Increase')} onClick={() => setValue(value + 1)}><Plus size={15} /></button>
+      </div>
+      <button type="button" className="text-primary mt-4 font-bold float-right" onClick={() => setOpen(false)}>{t('Terminé', 'Done')}</button>
+    </div>}
+  </div>
+}
+
+function initialPlace(value: string): Place {
+  return exactAirport(value, currentAirports) ?? value
+}
+function placeValue(value: Place, airports: Airport[]) {
+  if (typeof value !== 'string') return value.code
+  return exactAirport(value, airports)?.code ?? value.trim()
+}
+
+export function SearchCard({ initial }: { initial: SearchRequest | null }) {
+  const { tab, t, runSearch } = useApp()
+  const flight = tab === 'flights'
+  const hotel = tab === 'hotels'
+  const car = tab === 'cars'
+  const airports = useAirports(flight)
+  const [from, setFrom] = useState<Place>(() => initialPlace(initial ? initial.from ?? '' : 'ORY'))
+  const [to, setTo] = useState<Place>(() => initialPlace(initial ? initial.to ?? '' : 'AGA'))
+  const [query, setQuery] = useState<Place>(() => initialPlace(initial?.query ?? ''))
+  const [tripType, setTripType] = useState<TripType>(initial?.tripType ?? 'round')
+  const [direct, setDirect] = useState(initial?.direct ?? false)
+  const [pax, setPax] = useState(initial?.pax ?? (hotel ? 2 : 1))
+  const [rooms, setRooms] = useState(initial?.rooms ?? 1)
+  const [cabin, setCabin] = useState<Cabin>(initial?.cabin ?? 'economy')
+  const [transmission, setTransmission] = useState<Transmission>(initial?.transmission ?? 'all')
+  const [depart, setDepart] = useState(initial?.depart ?? dateISO(14))
+  const [ret, setRet] = useState(() => {
+    const previous = initial?.ret || dateISO(21)
+    return previous < depart ? depart : previous
+  })
+  const [error, setError] = useState(false)
+  const options = useMemo(() => {
+    const codes = hotel ? HOTELS.map(h => h.code) : car ? CARS.flatMap(c => c.codes) : DESTINATIONS.map(d => d.code)
+    return FALLBACK_AIRPORTS.filter(a => codes.includes(a.code))
+  }, [hotel, car])
+  function updateDepart(next: string) {
+    setDepart(next)
+    setRet(old => old < next ? next : old)
+  }
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (flight) {
+      const origin = placeValue(from, airports)
+      const destination = placeValue(to, airports)
+      if (!origin && !destination) { setError(true); return }
+      runSearch({ tab: 'flights', query: destination || origin, from: origin, to: destination,
+        tripType, depart, ret: tripType === 'oneway' ? undefined : ret, pax, cabin, direct })
+    } else {
+      const term = typeof query === 'string' ? query.trim() : query.code
+      if (hotel) runSearch({ tab, query: term, depart, ret, pax, rooms })
+      else if (car) runSearch({ tab, query: term, depart, ret, transmission })
+      else runSearch({ tab, query: term })
+    }
+  }
+  return <form onSubmit={submit} className={`search-card search-${tab}`}>
+    {flight && <div className="search-options">
+      <div className="trip-options" role="radiogroup" aria-label={t('Type de voyage', 'Trip type')}>
+        {(['round', 'oneway'] as const).map(type => <label className="trip-option" key={type}>
+          <input type="radio" name="tripType" checked={tripType === type} value={type} onChange={() => setTripType(type)} />
+          {type === 'round' ? t('Aller-retour', 'Round trip') : t('Une voie', 'One way')}
+        </label>)}
+      </div>
+      <span className="option-rule" />
+      <div className="traveler-options">
+        <Counter value={pax} setValue={setPax} />
+        <OptionMenu<Cabin> icon={Armchair} label={t('Classe', 'Cabin')} value={cabin} onChange={setCabin}
+          options={{ economy: t('Économique', 'Economy'), premiumeconomy: t('Premium éco', 'Premium economy'), business: t('Affaires', 'Business'), first: t('Première', 'First') }} />
+      </div>
+      <label className="direct-option"><input type="checkbox" checked={direct} onChange={e => setDirect(e.target.checked)} />
+        <span>{t('Vols directs', 'Direct flights')}<span className="direct-more">{t(' uniquement', ' only')}</span></span>
+      </label>
+    </div>}
+    {hotel && <div className="search-options"><Counter value={pax} setValue={setPax} /><Counter value={rooms} setValue={setRooms} room /></div>}
+    {car && <div className="search-options">
+      <OptionMenu<Transmission> icon={CarFront} label={t('Transmission', 'Transmission')} value={transmission} onChange={setTransmission}
+        options={{ all: t('Toutes les transmissions', 'All transmissions'), manual: t('Manuelle', 'Manual'), automatic: t('Automatique', 'Automatic') }} />
+    </div>}
+    <div className="search-fields">
+      {flight ? <div className="route-fields">
+        <PlaceInput flight icon={PlaneTakeoff} name="from" label={t('Départ', 'From')} placeholder={t('Ville ou aéroport', 'City or airport')}
+          value={from} onChange={v => { setFrom(v); setError(false) }} options={airports} />
+        <button className="swap" type="button" aria-label={t('Inverser les aéroports', 'Swap airports')} onClick={() => { setFrom(to); setTo(from) }}><ArrowRightLeft size={18} strokeWidth={2.3} /></button>
+        <PlaceInput flight icon={PlaneLanding} name="to" label={t('Destination', 'To')} placeholder={t('Ville ou aéroport', 'City or airport')}
+          value={to} onChange={v => { setTo(v); setError(false) }} options={airports} />
+      </div> : <PlaceInput icon={hotel ? BedDouble : MapPin} name="query" options={options} value={query} onChange={setQuery}
+        label={car ? t('Lieu de prise en charge', 'Pick-up location') : t('Destination', 'Destination')}
+        placeholder={hotel ? t('Ville ou nom de l’hôtel', 'City or hotel name') : car ? t('Ville ou aéroport', 'City or airport') : t('Une ville, un pays…', 'A city, a country…')} />}
+      {(flight || car || hotel) && <div className="date-fields">
+        <DateField name="depart" min={dateISO()} value={depart} onChange={updateDepart} label={hotel ? t('Arrivée', 'Check-in') : car ? t('Prise en charge', 'Pick-up') : t('Aller', 'Departure')} />
+        <DateField name="ret" min={depart} value={ret} onChange={setRet} disabled={flight && tripType === 'oneway'} label={hotel ? t('Départ', 'Check-out') : t('Retour', 'Return')} />
+      </div>}
+      <button type="submit" className="primary search-button"><Search size={23} strokeWidth={2.4} />{t('Rechercher', 'Search')}</button>
+    </div>
+    {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{t('Indiquez une ville ou un aéroport de départ ou d’arrivée.', 'Enter a departure or arrival city or airport.')}</p>}
+  </form>
+}
+
+
+──── src/components/ResultsSection.tsx ────
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, ExternalLink, Heart, Info, Luggage, MapPin, Plane, RotateCcw, SearchX, Star, UsersRound, X } from 'lucide-react'
+import { buildAffiliateLink, partnerNames } from '../config/affiliateLinks'
+import type { AffiliateParams } from '../config/affiliateLinks'
+import { useApp } from '../context/AppContext'
+import type { SearchRequest } from '../context/AppContext'
+import { CARS, DEALS, DESTINATIONS, FLIGHTS, HOTELS, city, cityMatches, country, dateISO, displayDate, formatDuration, iataCode, minOffer, normalize, photo } from '../data/mockData'
+import type { Deal, Destination, Flight, Offer } from '../data/mockData'
+
+interface OfferDetails {
+  title: string
+  subtitle: string
+  offers: Offer[]
+  params: AffiliateParams
+  unit?: string
+}
+
+function matchingFlights(search: SearchRequest) {
+  const fromCode = iataCode(search.from)
+  const toCode = iataCode(search.to)
+  return FLIGHTS.filter(f => {
+    if (search.direct && f.stops !== 0) return false
+    if (fromCode && toCode) return f.fromCode === fromCode && f.toCode === toCode
+    const destination = search.to || (search.query !== search.from ? search.query : '')
+    const fromMatch = fromCode ? f.fromCode === fromCode : !search.from || cityMatches(f.fromCode, search.from)
+    const targetCode = toCode || iataCode(destination)
+    return fromMatch && (targetCode ? f.toCode === targetCode : cityMatches(f.toCode, destination))
+  })
+}
+
+function Notice() {
+  const { t } = useApp()
+  return <aside className="notice" role="note">
+    <Info size={20} />
+    <div><strong>{t('Catalogue de démonstration.', 'Demo catalog.')}</strong>{' '}
+      {t('Prix indicatifs, non actualisés en temps réel. Safarcom peut percevoir une commission via les liens partenaires, sans surcoût pour vous.',
+        'Prices are illustrative, not live quotes. Safarcom may earn a commission through partner links at no extra cost to you.')}
+    </div>
+  </aside>
+}
+
+function FavoriteButton({ code }: { code: string }) {
+  const { lang, t, favorites, toggleFavorite } = useApp()
+  const saved = favorites.includes(code)
+  return <button className="favorite" aria-pressed={saved} aria-label={`${saved ? t('Retirer des favoris', 'Remove from favorites') : t('Ajouter aux favoris', 'Add to favorites')} : ${city(code, lang)}`} onClick={() => toggleFavorite(code)}>
+    <Heart strokeWidth={2} size={18} fill={saved ? 'currentColor' : 'none'} />
+  </button>
+}
+
+function DestinationCard({ item, guide = false, choose }: { item: Destination; guide?: boolean; choose: (item: Destination) => void }) {
+  const { t, lang, money } = useApp()
+  const flight = FLIGHTS.find(f => f.fromCode === item.origin && f.toCode === item.code)
+  return <article className="destination-card">
+    <button className="destination-cover" onClick={() => choose(item)}>
+      <img src={photo(item.image)} alt="" loading="lazy" />
+      <span className="destination-text">
+        <span className="destination-heading"><strong>{city(item.code, lang)}</strong><span>{country(item.code, lang)}</span></span>
+        {guide ? <ArrowUpRight size={23} /> : flight && <span className="price-chip">{t('Dès', 'From')} <b>{money(minOffer(flight.offers).price)}</b></span>}
+      </span>
+    </button>
+    <FavoriteButton code={item.code} />
+  </article>
+}
+
+function useTravel() {
+  const { runSearch } = useApp()
+  return (item: Destination) => runSearch({ tab: 'flights', query: item.code, from: item.origin, to: item.code,
+    depart: dateISO(14), ret: dateISO(21), tripType: 'round', pax: 1, cabin: 'economy' })
+}
+
+function Popular() {
+  const { t } = useApp()
+  const [expanded, setExpanded] = useState(false)
+  const track = useRef<HTMLDivElement>(null)
+  const travel = useTravel()
+  function move(direction: number) {
+    const el = track.current
+    if (!el || el.children.length < 2) return
+    const max = el.scrollWidth - el.clientWidth
+    const step = (el.children[1] as HTMLElement).offsetLeft - (el.children[0] as HTMLElement).offsetLeft
+    const left = direction > 0 && el.scrollLeft >= max - 2 ? 0 : direction < 0 && el.scrollLeft <= 2 ? max : el.scrollLeft + step * direction
+    el.scrollTo({ left, behavior: 'smooth' })
+  }
+  return <div>
+    <div className="section-heading">
+      <h2>{t('Destinations populaires', 'Popular destinations')}</h2>
+      <div className="slider-controls">
+        <button className="see-all" onClick={() => setExpanded(!expanded)}>{expanded ? t('Réduire', 'Show less') : t('Tout voir', 'View all')}</button>
+        {!expanded && <>
+          <button className="circle-control" onClick={() => move(-1)} aria-label={t('Destination précédente', 'Previous destination')}><ChevronLeft size={20} /></button>
+          <button className="circle-control" onClick={() => move(1)} aria-label={t('Destination suivante', 'Next destination')}><ChevronRight size={20} /></button>
+        </>}
+      </div>
+    </div>
+    <div className={expanded ? 'destination-grid' : 'destination-track'} ref={track}>
+      {DESTINATIONS.map(item => <DestinationCard key={item.code} item={item} choose={travel} />)}
+    </div>
+  </div>
+}
+
+function DealCard({ deal, show }: { deal: Deal; show: (details: OfferDetails) => void }) {
+  const { lang, t, money } = useApp()
+  const title = t(...deal.title)
+  const subtitle = t(...deal.description)
+  return <button className="deal-card" onClick={() => show({ title, subtitle, offers: deal.offers, params: { query: city(deal.code, lang) } })}>
+    <img loading="lazy" src={photo(deal.image)} alt="" />
+    <span className="deal-body"><strong>{title}</strong><span>{subtitle}</span>
+      <span className="deal-price"><b>{money(minOffer(deal.offers).price)}</b> <del>{money(deal.was)}</del><ArrowRight size={18} className="ml-auto" /></span>
+    </span>
+  </button>
+}
+
+function FlightRow({ f, show }: { f: Flight; show: (details: OfferDetails) => void }) {
+  const { lang, money, t, search } = useApp()
+  const pax = search?.pax ?? 1
+  const factor = (search?.tripType === 'oneway' ? 0.6 : 1) * ({ economy: 1, premiumeconomy: 1.4, business: 2.1, first: 3.5 })[search?.cabin ?? 'economy']
+  const prices = f.offers.map(o => ({ ...o, price: Math.round(o.price * factor) * pax }))
+  const trip = search?.tripType === 'oneway' ? t('Une voie', 'One way') : t('Aller-retour', 'Round trip')
+  const details: OfferDetails = {
+    title: `${city(f.fromCode, lang)} → ${city(f.toCode, lang)}`,
+    subtitle: `${f.airline} · ${trip} · ${pax} ${t('adulte', 'adult')}${pax > 1 ? 's' : ''}`,
+    params: { from: f.fromCode, to: f.toCode, depart: search?.depart ?? dateISO(14), ret: search?.tripType === 'oneway' ? undefined : search?.ret, pax, cabin: search?.cabin },
+    offers: prices,
+  }
+  return <article className="flight-row" data-flight-id={f.id}>
+    <div className="carrier"><span className={f.airline === 'Transavia' ? 'carrier-transavia' : ''}>{f.airline === 'Transavia' ? 't' : <Plane size={20} />}</span>{f.airline}</div>
+    <div className="route">
+      <div><b>{f.departure}</b><span>{city(f.fromCode, lang)} ({f.fromCode})</span></div>
+      <div className="timeline"><span>{formatDuration(f.duration)}</span><div><Plane size={17} /></div><span>{f.stops ? t('1 escale', '1 stop') : t('Direct', 'Nonstop')}</span></div>
+      <div><b>{f.arrival}</b><span>{city(f.toCode, lang)} ({f.toCode})</span></div>
+    </div>
+    <div className="flight-cost"><span className="product-price">{t('Dès', 'From')} <b>{money(minOffer(prices).price)}</b></span><small>{trip}</small></div>
+    <button className="primary offer-button" onClick={() => show(details)}>{t('Voir les offres', 'View deals')}<ChevronRight size={17}/></button>
+  </article>
+}
+
+function ProductCard({ details, image, car, children, show }: {
+  details: OfferDetails; image: string; car?: boolean; children: ReactNode; show: (details: OfferDetails) => void
+}) {
+  const { t, money } = useApp()
+  return <article className={`product-card ${car ? 'car' : ''}`}>
+    <img src={photo(image)} alt="" loading="lazy" />
+    <div className="product-body">
+      <h3>{details.title}</h3>
+      <p className="flex items-center gap-1.5"><MapPin size={15} />{details.subtitle}</p>
+      <div className="product-features">{children}</div>
+      <div className="product-bottom">
+        <span className="product-price"><b>{money(minOffer(details.offers).price)}</b> {details.unit}</span>
+        <button className="primary offer-button" onClick={() => show(details)}>{t('Voir les prix', 'View prices')}<ChevronRight size={16} /></button>
+      </div>
+    </div>
+  </article>
+}
+
+function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const { t } = useApp()
+  useEffect(() => {
+    const node = dialog.current
+    node?.showModal()
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { node?.close(); document.body.style.overflow = previous }
+  }, [])
+  return <dialog ref={dialog} onCancel={close} aria-label={title} onClick={e => { if (e.target === dialog.current) close() }}>
+    <div className="modal-content">
+      <div className="flex items-center justify-between gap-4"><h2>{title}</h2><button className="circle-control shrink-0" onClick={close} aria-label={t('Fermer', 'Close')}><X size={19} /></button></div>
+      {children}
+    </div>
+  </dialog>
+}
+
+function ResultsDialogs({ details, guide, close }: { details: OfferDetails | null; guide: Destination | null; close: () => void }) {
+  const { lang, currency, money, t, savedOpen, favorites, selectTab } = useApp()
+  const travel = useTravel()
+  if (savedOpen) return <Modal title={t('Mes favoris', 'My favorites')} close={close}>
+    {!favorites.length && <div className="empty-saved">
+      <Heart size={32}/><p>{t('Enregistrez vos destinations préférées avec le cœur pour les retrouver ici.', 'Tap the heart on your favorite destinations to save them here.')}</p>
+      <button className="primary offer-button" onClick={() => { selectTab('flights'); close() }}>{t('Explorer les destinations', 'Explore destinations')}</button>
+    </div>}
+    {DESTINATIONS.filter(d => favorites.includes(d.code)).map(d => <div className="saved-row" key={d.code}>
+      <button onClick={() => { close(); travel(d) }}><img src={photo(d.image)} alt="" /><span><strong>{city(d.code, lang)}</strong><small>{country(d.code, lang)}</small></span></button>
+      <FavoriteButton code={d.code} />
+    </div>)}
+  </Modal>
+  if (guide) return <Modal title={city(guide.code, lang)} close={close}>
+    <div className="guide-hero"><img src={photo(guide.image)} alt="" /><FavoriteButton code={guide.code} /></div>
+    <h3>{t('Une journée sur place', 'A day in the city')}</h3>
+    {guide.guide.map((line, i) => <div className="guide-line" key={line[0]}>
+      <b>{[t('Matin', 'Morning'), t('Midi', 'Noon'), t('Soir', 'Evening')][i]}</b><p>{t(...line)}</p>
+    </div>)}
+    <button className="primary offer-button w-full mt-5" onClick={() => { close(); travel(guide) }}><Plane size={18}/>{t('Rechercher les vols', 'Search flights')}</button>
+  </Modal>
+  if (!details) return null
+  return <Modal title={details.title} close={close}>
+    <p className="mt-2 text-slate-500 text-sm">{details.subtitle}</p>
+    <div className="offer-list">
+      {details.offers.map(o => <a key={o.partner} href={buildAffiliateLink(o.partner, { ...details.params, lang, currency })} target="_blank" rel="sponsored noopener noreferrer">
+        <strong>{partnerNames[o.partner]}</strong><span>{money(o.price)} <small>{details.unit}</small></span><ExternalLink size={17} />
+      </a>)}
+    </div>
+    <Notice />
+  </Modal>
+}
+
+export function ResultsSection() {
+  const { tab, search, resultsRef, t, lang, selectTab, resetSearch, setSavedOpen } = useApp()
+  const [details, setDetails] = useState<OfferDetails | null>(null)
+  const [guide, setGuide] = useState<Destination | null>(null)
+  const query = search?.query ?? ''
+  const q = normalize(query)
+  const home = tab === 'flights' && !search
+  const flights = search?.tab === 'flights' ? matchingFlights(search) : []
+  const hotels = HOTELS.filter(h => cityMatches(h.code, query) || normalize(h.name).includes(q))
+  const cars = CARS.filter(c => (!search?.transmission || search.transmission === 'all' || c.transmission === search.transmission) &&
+    (c.codes.some(code => cityMatches(code, query)) || normalize(c.name).includes(q)))
+  const deals = DEALS.filter(d => cityMatches(d.code, query) || normalize(d.title.join(' ')).includes(q))
+  const guides = DESTINATIONS.filter(d => cityMatches(d.code, query))
+  const count = { flights, hotels, cars, deals, guides }[tab].length
+  const title = {
+    flights: t('Vols disponibles', 'Available flights'), hotels: t('Hôtels à découvrir', 'Hotels to explore'),
+    cars: t('Voitures de location', 'Rental cars'), deals: t('Offres du moment', 'Featured deals'), guides: t('Guides de voyage', 'Travel guides'),
+  }[tab]
+  const searchLabel = search?.tab === 'flights'
+    ? [search.from || t('Tous les départs', 'All origins'), search.to || t('Toutes les destinations', 'All destinations')].join(' → ')
+    : city(query, lang)
+  const dates = search?.depart ? [displayDate(search.depart, lang), search.ret && displayDate(search.ret, lang)].filter(Boolean).join(' – ') : ''
+  return <section className="shell results" ref={resultsRef} aria-label={t('Résultats', 'Results')}>
+    {home ? <>
+      <Popular />
+      <Notice />
+      <div className="section-heading more-heading"><h2>{t('Offres du moment', 'Featured deals')}</h2>
+        <button className="see-all flex items-center gap-2" onClick={() => selectTab('deals')}>{t('Toutes les offres', 'All deals')}<ArrowRight size={17} /></button>
+      </div>
+      <div className="three-grid">{DEALS.slice(0, 3).map(deal => <DealCard key={deal.id} deal={deal} show={setDetails} />)}</div>
+    </> : <>
+      <div className="section-heading result-heading">
+        <div aria-live="polite"><h2>{title}{search && ` (${count})`}</h2>
+          {search && <p className="results-label">{[searchLabel, dates].filter(Boolean).join('  ·  ')}</p>}
+        </div>
+        {search && count > 0 && <button className="reset" onClick={resetSearch}><RotateCcw size={16}/>{t('Réinitialiser la recherche', 'Reset search')}</button>}
+      </div>
+      {!count ? <div className="empty-results">
+        <div><SearchX size={30} /></div>
+        <h3>{tab === 'flights' ? t('Aucun vol ne correspond à votre recherche.', 'No flights match your search.') : t('Aucun résultat pour cette recherche.', 'No results for this search.')}</h3>
+        <p>{t('Essayez une autre ville ou modifiez vos critères de recherche.', 'Try a different city or change your search criteria.')}</p>
+        <button className="primary offer-button" onClick={resetSearch}><RotateCcw size={17} />{t('Réinitialiser la recherche', 'Reset search')}</button>
+      </div> : <>
+        {tab === 'flights' && <div className="grid gap-4">{flights.map(f => <FlightRow key={f.id} f={f} show={setDetails} />)}</div>}
+        {tab === 'hotels' && <div className="three-grid">{hotels.map(h => <ProductCard key={h.id} image={h.id} show={setDetails}
+          details={{ title: h.name, subtitle: `${city(h.code, lang)}, ${country(h.code, lang)}`, offers: h.offers, unit: t('/ nuit', '/ night'),
+            params: { query: city(h.code, lang), depart: search?.depart, ret: search?.ret, rooms: search?.rooms, pax: search?.pax } }}>
+          {Array.from({ length: h.stars }, (_, i) => <Star key={i} size={16} fill="#f6af25" stroke="#f6af25" />)}
+        </ProductCard>)}</div>}
+        {tab === 'cars' && <div className="three-grid">{cars.map(c => {
+          const code = c.codes.find(value => cityMatches(value, query)) ?? c.codes[0]
+          return <ProductCard key={c.id} image={c.id} car show={setDetails} details={{ title: c.name, subtitle: `${city(code, lang)}, ${country(code, lang)}`,
+            offers: c.offers, unit: t('/ jour', '/ day'), params: { query: city(code, lang), depart: search?.depart, ret: search?.ret } }}>
+            <UsersRound size={16}/>{c.seats}<Luggage size={16} className="ml-3"/>{c.bags}<span className="ml-3">{c.transmission === 'manual' ? t('Manuelle', 'Manual') : t('Automatique', 'Automatic')}</span>
+          </ProductCard>
+        })}</div>}
+        {tab === 'deals' && <div className="three-grid">{deals.map(d => <DealCard key={d.id} deal={d} show={setDetails} />)}</div>}
+        {tab === 'guides' && <div className="destination-grid">{guides.map(item => <DestinationCard key={item.code} item={item} guide choose={setGuide} />)}</div>}
+      </>}
+      <Notice />
+    </>}
+    <ResultsDialogs details={details} guide={guide} close={() => { setGuide(null); setDetails(null); setSavedOpen(false) }} />
+  </section>
+}
+
+
+──── src/usePopup.ts ────
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
+export function usePopup() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!open) return
+    const host = ref.current
+    const menu = host?.querySelector<HTMLElement>('.popup')
+    if (!host || !menu) return
+    const fit = () => {
+      const view = window.visualViewport
+      const bounds = host.getBoundingClientRect()
+      const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0
+      const top = view?.offsetTop ?? 0
+      const below = top + (view?.height ?? window.innerHeight) - bounds.bottom - 16
+      const above = bounds.top - Math.max(top, headerBottom) - 16
+      menu.classList.toggle('popup-up', below < menu.offsetHeight && above >= menu.offsetHeight)
+      menu.style.translate = ''
+      const { left, right } = menu.getBoundingClientRect()
+      const shift = Math.max(8 - left, Math.min(0, window.innerWidth - 8 - right))
+      if (shift) menu.style.translate = `${shift}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    window.visualViewport?.addEventListener('resize', fit)
+    return () => {
+      window.removeEventListener('resize', fit)
+      window.visualViewport?.removeEventListener('resize', fit)
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: Event) => {
+      if (event.target instanceof Node && !ref.current?.contains(event.target)) setOpen(false)
+    }
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return { open, setOpen, ref }
+}
+
+
+──── src/index.css ────
+@import 'tailwindcss';
+@source not '../public/source';
+
+@theme {
+  --color-primary: #1264ef;
+  --color-ink: #102447;
+  --color-muted: #61718b;
+  --font-sans: 'DM Sans Variable', Arial, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', Arial, sans-serif;
+}
+
+:root { font-family: var(--font-sans); color: var(--color-ink); background: white; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-width: 320px; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button, a, select, input[type='checkbox'], input[type='radio'] { cursor: pointer; }
+button:disabled, input:disabled { cursor: not-allowed; }
+button, a { transition: background-color .18s, color .18s, box-shadow .18s, transform .18s, border-color .18s; }
+button:focus-visible, a:focus-visible { outline: 3px solid #76acff; outline-offset: 3px; }
+button:disabled { opacity: .45; }
+h1, h2, h3, .brand, .destination-heading strong { font-family: var(--font-display); }
+.shell { width: min(89%, 1216px); margin-inline: auto; }
+.site-header { background: white; position: relative; z-index: 25; }
+.header-inner { height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 22px; }
+.brand { font-weight: 800; display: flex; align-items: center; letter-spacing: -1.35px; font-size: 27px; line-height: 1.1; color: #0c2449; }
+.brand img { margin: 0 6px 0 -3px; }
+.brand span span { color: var(--color-primary); }
+.nav, .nav button, .header-actions, .locale-trigger, .saved-trigger, .top-button, .trip-option, .direct-option { display: flex; align-items: center; }
+.nav { height: 100%; gap: clamp(18px, 2.1vw, 36px); }
+.nav button { gap: 8px; font-size: 15.5px; height: 100%; font-weight: 610; position: relative; }
+.nav button::after { position: absolute; content: ''; height: 3px; background: var(--color-primary); left: -3px; right: -3px; bottom: 0; border-radius: 3px 3px 0 0; transform: scaleX(0); transition: transform .2s; }
+.nav button[aria-current]::after { transform: scaleX(1); }
+.nav button[aria-current], .nav button:hover, .locale-trigger:hover, .top-button:hover, .nav button[aria-current] svg { color: var(--color-primary); }
+.header-actions { gap: 17px; }
+.header-rule, .option-rule { width: 1px; height: 20px; display: block; background: #dfe5ed; }
+.locale, .option-wrap { position: relative; }
+.locale-trigger { gap: 6px; font-size: 14px; font-weight: 650; padding: 10px 0; }
+.locale-trigger svg, .top-button svg:last-child { transition: transform .16s; }
+.locale-trigger[aria-expanded=true] svg, .top-button[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.flag { width: 20px; height: 20px; display: inline-block; border-radius: 50%; box-shadow: inset 0 0 0 1px #12295212; margin-right: 2px; }
+.flag-fr { background: linear-gradient(90deg, #1846aa 33%, #fff 33% 66%, #ef3947 66%); }
+.flag-en { background: linear-gradient(to bottom,transparent 40%,#e32447 40% 60%,transparent 60%),linear-gradient(to right,transparent 40%,#e32447 40% 60%,transparent 60%),linear-gradient(to bottom,transparent 33%,white 33% 67%,transparent 67%),linear-gradient(to right,transparent 33%,white 33% 67%,transparent 67%),linear-gradient(35deg,transparent 40%,white 40% 46%,#e32447 46% 54%,white 54% 60%,transparent 60%),linear-gradient(-35deg,#124296 40%,white 40% 46%,#e32447 46% 54%,white 54% 60%,#124296 60%); }
+.saved-trigger { position: relative; border-radius: 50%; height: 42px; width: 42px; justify-content: center; border: 1px solid #dce3ee; margin-left: 3px; }
+.saved-trigger span { position: absolute; top: -4px; right: -5px; font-size: 10px; background: var(--color-primary); color: #fff; font-weight: 800; border-radius: 50%; min-width: 18px; line-height: 18px; }
+.saved-trigger:hover, .circle-control:hover { background: #f1f6ff; border-color: #a4c3fb; color: var(--color-primary); }
+
+.hero { position: relative; isolation: isolate; z-index: 5; }
+.hero-background { position: absolute; z-index: -1; inset: 0 0 60px; background: linear-gradient(90deg, rgba(1,74,166,.75), rgba(0,85,190,.46) 42%, rgba(14,94,219,.01) 74%), url('/images/coast.webp') 50% 51.5% / cover no-repeat #2684ce; }
+.banner-hotels { --scene: url('/images/hotel-view.webp'); --position: 85% 86%; --mobile-position: 92% -53px; }
+.banner-cars { --scene: url('/images/road.webp'); --position: 92% 100%; --size: max(100%, 1200px) 139%; --mobile-position: 90% -76px; }
+.banner-deals { --scene: url('/images/offers-coast.webp'); --position: 88% 18%; --mobile-position: 92% -16px; }
+.banner-guides { --scene: url('/images/balloons.webp'); --position: 83% 10%; --mobile-position: 78% 0; }
+.hero-background.scenic { background: linear-gradient(90deg, #053d8ac9, #084da580 41%, transparent 73%), var(--scene) var(--position) / var(--size, cover) no-repeat #145da8; }
+.hero-intro { height: clamp(210px, 16vw, 238px); position: relative; display: flex; align-items: center; color: white; }
+.hero-plane { position: absolute; width: 37.8%; right: 4.5%; top: 48%; transform: translateY(-50%); user-select: none; pointer-events: none; filter: drop-shadow(0 9px 11px #00396722); }
+.hero-copy { position: relative; z-index: 1; padding-bottom: 3px; }
+h1 { font-size: clamp(42px, 4.14vw, 61px); font-weight: 800; letter-spacing: -.04em; word-spacing: .028em; line-height: 1.2; }
+.swash { position: relative; display: inline-block; }
+.swash svg { position: absolute; width: 100%; height: .255em; left: 1%; bottom: -.17em; }
+.hero-intro p { margin: 20px 0 0 1px; font-size: clamp(16px, 1.35vw, 20px); font-weight: 500; line-height: 1.4; text-shadow: 0 1px 6px #093d7466; text-wrap: balance; }
+.search-card { background: white; border-radius: 21px; padding: 24px 26px 26px; box-shadow: 0 11px 32px rgba(22, 53, 98, .105), 0 2px 6px #142e4e0a; }
+.search-options, .trip-options, .traveler-options { display: flex; align-items: center; gap: 24px; }
+.search-options { font-size: 14.5px; font-weight: 590; margin-bottom: 20px; min-height: 24px; }
+.trip-options { gap: 22px; }
+.trip-option, .direct-option { cursor: pointer; gap: 9px; }
+.trip-option input, .direct-option input { appearance: none; height: 18px; width: 18px; border: 1.5px solid #afbdce; position: relative; border-radius: 50%; display: grid; place-items: center; transition: border-color .15s; }
+.trip-option input:checked { border: 2px solid var(--color-primary); }
+.trip-option input:checked:after { content: ''; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--color-primary); }
+.trip-option:hover input, .direct-option:hover input { border-color: var(--color-primary); }
+.top-button { gap: 8px; white-space: nowrap; }
+.top-button svg:last-child { margin-left: -2px; }
+.direct-option { margin-left: auto; font-weight: 540; color: #374964; }
+.direct-option input { border-radius: 5px; height: 17px; width: 17px; }
+.direct-option input:checked { background: var(--color-primary); border-color: var(--color-primary); }
+.direct-option input:checked:after { content: ''; transform: rotate(45deg) translate(-1px,-1px); width: 6px; height: 10px; border: solid white; border-width: 0 2px 2px 0; }
+.search-fields, .route-fields, .date-fields { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.search-fields { grid-template-columns: minmax(0, 1.39fr) minmax(0, 1fr) 17.6%; }
+.search-deals .search-fields, .search-guides .search-fields { grid-template-columns: minmax(0, 1fr) 20%; }
+.input-wrap, .route-fields { position: relative; min-width: 0; }
+.field, .primary { display: flex; align-items: center; border-radius: 13px; }
+.field { height: 73px; border: 1px solid #d2dce8; gap: 13px; padding-inline: 17px; transition: background .16s, box-shadow .16s, border-color .16s; cursor: text; }
+.field-icon { width: 23px; height: 23px; color: var(--color-primary); flex-shrink: 0; }
+.place-from .field { padding-right: 25px; }
+.place-to .field { padding-left: 29px; }
+.field:hover { border-color: #8fb6ee; }
+.field:focus-within, .field.field-open { border-color: #1264ef; box-shadow: 0 0 0 3px #1264ef15; }
+.field-body { min-width: 0; display: flex; flex-direction: column; flex: 1; gap: 3px; }
+.field-label { display: block; font-size: 11px; line-height: 1.4; letter-spacing: 1.05px; font-weight: 700; color: #687a94; text-transform: uppercase; }
+.field-text, .field-body input { display: block; font-size: 17px; line-height: 1.4; letter-spacing: -.024em; font-weight: 680; width: 100%; padding: 0; border: 0; outline: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field-body input::placeholder { color: #8b9ab0; font-weight: 500; }
+.date-field { cursor: pointer; }
+.date-field input { opacity: 0; display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; appearance: none; }
+.date-field input::-webkit-calendar-picker-indicator { display: none; }
+.date-field.is-disabled { pointer-events: none; background: #f7f9fc; color: #acb6c3; border-color: #e5e9f0; }
+.is-disabled .field-label, .is-disabled svg { color: #9eabbc; }
+.swap, .clear-input { position: absolute; display: grid; place-items: center; border-radius: 50%; }
+.swap { top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 2px 5px #1225430f; border: 1px solid #d5e0ed; background: #fff; color: var(--color-primary); z-index: 2; width: 38px; height: 38px; }
+.swap svg { transition: transform .26s; }
+.swap:hover { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+.swap:hover svg { transform: rotate(180deg); }
+.clear-input { background: #eef4fa; color: #63728a; width: 22px; height: 22px; right: 8px; top: calc(50% - 11px); }
+.place-from .clear-input { right: 17px; }
+.field-open.place-field { padding-right: 33px; }
+.place-from .field-open { padding-right: 42px; }
+.primary { justify-content: center; background-color: var(--color-primary); color: #fff; font-weight: 710; gap: 11px; }
+.primary:hover { background-color: #0654d8; box-shadow: 0 5px 16px #1264ef29; }
+.primary:active { transform: scale(.98); }
+.search-button { font-size: 17px; letter-spacing: -.015em; }
+.popup { position: absolute; top: calc(100% + 10px); z-index: 20; background: #fff; border-radius: 15px; border: 1px solid #e3e9f1; padding: 6px; box-shadow: 0 14px 38px #132b5324; animation: enter .14s ease-out; color: var(--color-ink); }
+.popup.popup-up { bottom: calc(100% + 10px); top: auto; }
+@keyframes enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.locale-menu { right: -9px; min-width: 154px; top: calc(100% + 5px); }
+.pop-option { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 11px; font-weight: 560; font-size: 14px; border-radius: 9px; white-space: nowrap; }
+.pop-option[aria-pressed=true], .pop-option:hover, .pop-option[aria-selected=true] { background: #eff5ff; }
+.places-menu { left: 0; width: max(100%, 340px); max-height: min(340px, 46vh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.place-option { gap: 12px; white-space: normal; }
+.place-option span { flex: 1; }
+.place-option strong, .place-option small, .saved-row small { display: block; }
+.place-option small, .saved-row small { margin-top: 2px; color: #637591; font-size: 12px; }
+.place-option svg, .place-option b { flex-shrink: 0; color: #3870bc; }
+.place-option b { font-size: 12px; }
+.small-menu { min-width: 190px; left: -8px; }
+.counter-menu { width: 242px; padding: 18px; }
+.counter-menu div button, .calendar-title button { display: grid; place-items: center; border: 1px solid #d2e0f1; border-radius: 50%; height: 30px; width: 30px; color: var(--color-primary); }
+.counter-menu div button:not(:disabled):hover, .calendar-title button:not(:disabled):hover { background: #ecf4ff; }
+.calendar { width: 300px; padding: 14px; right: 0; }
+.calendar-title { display: flex; align-items: center; justify-content: space-between; font-size: 15px; text-transform: capitalize; margin: 1px 2px 10px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; text-align: center; font-size: 14px; font-weight: 550; }
+.calendar-grid span { padding-block: 6px; font-size: 12px; color: #6e809b; }
+.calendar-grid button { aspect-ratio: 1; border-radius: 50%; }
+.calendar-grid button:disabled { color: #8798ae; }
+.calendar-grid button:not(:disabled):hover { background: #eef5ff; }
+.calendar-grid button[aria-pressed=true], .calendar-grid button[aria-pressed=true]:hover { color: white; background: var(--color-primary); }
+
+.partners { display: flex; align-items: center; justify-content: space-between; padding: 0 13px; margin-block: 40px 47px; gap: 24px; }
+.partner-label { font-size: 14px; font-weight: 570; color: #72829b; padding-right: clamp(15px, 2.1vw, 34px); border-right: 1px solid #d8e0e9; line-height: 25px; white-space: nowrap; }
+.partner { display: inline-flex; align-items: center; font-weight: 800; line-height: 1.2; font-size: 23px; letter-spacing: -.055em; white-space: nowrap; }
+.partner:hover { transform: translateY(-2px); }
+.partner svg { width: 1.24em; height: 1.24em; margin-right: .19em; }
+.aviasales { color: #146df6; }
+.kiwicom { color: #00a991; font-weight: 780; }
+.autoeurope { color: #154b92; font-weight: 840; font-size: 19px; font-style: italic; letter-spacing: -.055em; }
+.autoeurope svg { width: 1.9em; height: 1.55em; margin-right: .08em; }
+.autoeurope span span { color: #2169b7; }
+.klook { color: #ff5900; font-size: 25px; font-weight: 880; }
+.klook svg { width: 1.35em; margin-right: .1em; }
+.airalo { font-weight: 750; color: #253656; font-size: 25px; }
+.airalo svg { width: 1.05em; margin-right: .13em; }
+.gettransfer { font-size: 20px; letter-spacing: -.045em; font-weight: 750; color: #202f44; }
+.gettransfer svg { width: 1.35em; height: 1.35em; margin-right: .3em; }
+
+.results { scroll-margin-top: 30px; padding-bottom: 72px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 21px; }
+h2 { font-weight: 790; font-size: clamp(25px, 2vw, 31px); letter-spacing: -.033em; word-spacing: .01em; line-height: 1.32; }
+.slider-controls { display: flex; align-items: center; gap: 10px; }
+.circle-control { width: 38px; height: 38px; line-height: 1; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid #d9e1ed; }
+.see-all, .reset { font-size: 14.5px; color: var(--color-primary); font-weight: 670; }
+.see-all:hover, .reset:hover { color: #03429f; }
+.slider-controls .see-all { margin-right: 10px; }
+.destination-grid, .destination-track, .three-grid { --gap: 20px; display: grid; gap: var(--gap); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.destination-track { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.destination-track::-webkit-scrollbar { display: none; }
+.destination-card { position: relative; isolation: isolate; border-radius: 17px; overflow: hidden; aspect-ratio: 1.265; scroll-snap-align: start; flex: 0 0 calc((100% - var(--gap)*3) / 4); background: #e7f0fe; }
+.destination-cover { width: 100%; height: 100%; display: flex; align-items: end; text-align: left; color: white; }
+.destination-cover:focus-visible { outline-offset: -4px; border-radius: 17px; }
+.destination-cover img, .destination-cover::before { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; z-index: -2; transition: transform .45s; }
+.destination-cover::before { content: ''; z-index: -1; background: linear-gradient(180deg, transparent 35%, #06132912 50%, #06162fc4 100%); }
+.destination-cover:hover img { transform: scale(1.055); }
+.favorite { position: absolute; inset: 14px 14px auto auto; width: 34px; height: 34px; border-radius: 50%; color: #1b3152; background: #fffffff5; box-shadow: 0 2px 8px #12203912; display: grid; place-items: center; }
+.favorite[aria-pressed=true], .favorite:hover { color: #ef4064; }
+.favorite:active { transform: scale(.88); }
+.destination-text { align-items: center; justify-content: space-between; display: flex; width: 100%; padding: 19px; gap: 5px; }
+.destination-heading { display: block; min-width: 0; }
+.destination-heading strong { display: block; font-size: clamp(20px, 1.63vw, 25px); font-weight: 760; line-height: 1.24; letter-spacing: -.03em; }
+.destination-heading span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.25; font-weight: 510; }
+.price-chip { align-self: flex-end; white-space: nowrap; display: flex; align-items: baseline; gap: 4px; border-radius: 10px; color: var(--color-ink); font-size: 12px; background: white; font-weight: 540; padding: 7px 10px; line-height: 1.25; }
+.price-chip b { font-size: 16px; color: var(--color-primary); font-weight: 790; }
+.notice { display: flex; align-items: flex-start; gap: 11px; background: #f1f6fe; border-radius: 14px; padding: 15px 19px; color: #465e7d; font-size: 14px; line-height: 1.55; margin-top: 28px; text-wrap: pretty; }
+.notice svg { color: #377ceb; flex-shrink: 0; margin-top: 1px; }
+.notice strong { color: #1b4278; font-weight: 700; }
+.more-heading { margin-top: 45px; }
+.three-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.deal-card, .flight-row, .empty-results, .product-card { border: 1px solid #dfe7f0; box-shadow: 0 3px 12px #0c254807; border-radius: 17px; overflow: hidden; }
+.deal-card { display: flex; align-items: stretch; text-align: left; }
+.deal-card:hover { transform: translateY(-3px); box-shadow: 0 7px 24px #0c254815; }
+.deal-card img { width: 35%; object-fit: cover; }
+.deal-body { padding: 17px; display: flex; flex-direction: column; font-size: 13px; line-height: 1.45; flex: 1; color: #677992; }
+.deal-body strong { font-size: 18px; line-height: 1.2; color: var(--color-ink); margin-bottom: 5px; letter-spacing: -.03em; }
+.deal-price { display: flex; align-items: center; column-gap: 8px; padding-top: 12px; color: var(--color-primary); margin-top: auto; }
+.deal-price b { font-size: 19px; }
+.deal-price del { color: #70829b; }
+.results-label { color: var(--color-muted); font-size: 15px; margin-top: 7px; overflow-wrap: anywhere; }
+.reset { display: flex; gap: 7px; align-items: center; }
+h3 { font-weight: 740; letter-spacing: -.03em; line-height: 1.4; font-size: 20px; }
+.empty-results, .empty-saved { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 38px 18px; }
+.empty-results > div { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #edf4ff; color: var(--color-primary); margin-bottom: 14px; }
+.empty-results p, .empty-saved p { margin-block: 8px 21px; color: var(--color-muted); font-size: 15px; }
+.offer-button { min-height: 44px; font-size: 14px; border-radius: 10px; padding: 10px 17px; gap: 6px; }
+.flight-row { display: grid; align-items: center; grid-template-columns: 1fr 2.3fr .7fr auto; padding: 27px; gap: 28px; }
+.carrier, .route { display: flex; align-items: center; gap: 12px; }
+.carrier { font-weight: 690; font-size: 16px; }
+.carrier > span { display: grid; place-items: center; height: 40px; width: 40px; color: white; background: var(--color-primary); border-radius: 50%; flex-shrink: 0; }
+.carrier > .carrier-transavia { font-weight: 880; background: #05c889; font-size: 30px; line-height: .9; padding-bottom: 3px; }
+.route { justify-content: space-around; align-items: center; gap: 18px; }
+.route > div { display: flex; flex-direction: column; text-align: center; gap: 4px; }
+.route b { font-size: 23px; }
+.route span, .flight-cost small { font-size: 13px; color: var(--color-muted); }
+.timeline { flex: .7; }
+.timeline div { height: 20px; display: flex; align-items: center; gap: 8px; color: #4583e2; }
+.timeline svg { transform: rotate(45deg); }
+.timeline div::before, .timeline div::after { content: ''; height: 1px; flex: 1; background: #c3d6f3; }
+.timeline span:last-child { color: #118068; font-weight: 630; }
+.flight-cost { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.product-card img { width: 100%; height: 200px; object-fit: cover; }
+.product-card.car img { object-fit: contain; padding: 15px; }
+.product-body { padding: 18px; }
+.product-body p, .product-features { font-size: 14px; color: #62748f; margin-top: 6px; }
+.product-features { display: flex; align-items: center; gap: 5px; min-height: 22px; margin-top: 10px; }
+.product-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 16px; margin-top: 14px; border-top: 1px solid #ecf0f6; }
+.product-price { color: var(--color-muted); font-size: 14px; }
+.product-price b { font-size: 22px; color: var(--color-ink); letter-spacing: -.035em; }
+.footer { background: #f6f9fd; color: #546a88; padding: 38px 0 24px; }
+.footer .brand { font-size: 22px; }
+.footer .brand img { width: 35px; }
+.footer-end { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #dce5f1; padding-top: 20px; margin-top: 27px; font-size: 13px; }
+
+dialog { width: min(495px, calc(100% - 30px)); max-height: 88dvh; margin: auto; border: none; border-radius: 24px; color: var(--color-ink); box-shadow: 0 25px 80px #071f4938; }
+dialog[open] { animation: enter .2s ease-out; }
+dialog::backdrop { background: #0819337d; backdrop-filter: blur(5px); }
+.modal-content { padding: 25px; }
+.modal-content h2 { font-size: 23px; }
+.modal-content .notice { font-size: 12.5px; padding: 13px; margin-top: 17px; }
+.offer-list { display: grid; margin-top: 23px; gap: 10px; }
+.offer-list > a { border-radius: 12px; border: 1px solid #dce6f4; padding: 15px; display: flex; align-items: center; gap: 15px; color: var(--color-primary); }
+.offer-list > a:hover { background: #f2f7ff; }
+.offer-list strong { color: var(--color-ink); margin-right: auto; }
+.offer-list span { font-weight: 740; }
+.offer-list small { font-weight: 450; color: #597397; }
+.empty-saved { color: var(--color-primary); padding-bottom: 15px; }
+.empty-saved p { margin-top: 14px; }
+.saved-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 15px; border-radius: 14px; }
+.saved-row > button:first-child { display: flex; align-items: center; gap: 14px; text-align: left; flex: 1; }
+.saved-row img { width: 84px; height: 63px; border-radius: 12px; object-fit: cover; }
+.saved-row .favorite { position: static; box-shadow: none; background: #fff3f6; }
+.guide-hero { position: relative; margin: 18px 0; }
+.guide-hero img { display: block; width: 100%; height: 185px; border-radius: 15px; object-fit: cover; }
+.guide-line { margin-top: 12px; display: flex; gap: 5px; font-size: 14px; color: #566c86; }
+.guide-line b { flex: 0 0 71px; color: var(--color-primary); }
+
+@media (min-width: 1024px) and (max-height: 810px) {
+  .header-inner { height: 71px; }
+  .hero-intro { height: 205px; }
+  .hero-plane { width: 35%; top: 49%; }
+  .search-card { padding-block: 21px 23px; }
+  .search-options { margin-bottom: 17px; }
+  .partners { margin-block: 34px 37px; }
+  .section-heading { margin-bottom: 18px; }
+}
+@media (min-width: 1191px) and (max-height: 810px) {
+  .destination-card { aspect-ratio: 1.52; }
+}
+@media (min-width: 1024px) and (max-height: 745px) {
+  .hero-intro { height: 188px; }
+  .hero-plane { width: 33%; }
+  .partners { margin-block: 28px 32px; }
+}
+@media (min-width: 1191px) and (max-width: 1320px) {
+  .date-field { padding-inline: 12px; gap: 9px; }
+  .date-field .field-icon { width: 21px; }
+  .date-field .field-text { font-size: 16px; }
+}
+@media (max-width: 1190px) {
+  .shell { width: 92%; }
+  .nav { gap: 20px; }
+  .nav button { font-size: 14px; gap: 6px; }
+  .brand { font-size: 25px; }
+  .brand img { width: 40px; }
+  .header-actions { gap: 12px; }
+  .field { padding-inline: 12px; gap: 10px; }
+  .field-text, .field-body input { font-size: 16px; }
+  .field-icon { width: 21px; height: 21px; }
+  .search-button { font-size: 16px; gap: 8px; }
+  .search-card { padding-inline: 21px; }
+  .partners { padding: 0 4px; gap: 14px; }
+  .partner { font-size: 20px; }
+  .autoeurope, .gettransfer { font-size: 17px; }
+  .klook, .airalo { font-size: 22px; }
+  .partner-label { font-size: 13px; padding-right: 18px; }
+  .destination-grid, .destination-track, .three-grid { --gap: 16px; }
+  .destination-card { aspect-ratio: 1.12; }
+  .destination-text { padding: 14px; }
+  .price-chip { padding: 6px 8px; font-size: 11px; }
+  .price-chip b { font-size: 14px; }
+  .flight-row { gap: 20px; padding: 22px; }
+}
+@media (min-width: 1024px) and (max-width: 1130px) {
+  .date-field { padding-inline: 8px; gap: 8px; }
+  .date-field .field-icon { width: 19px; }
+  .date-field .field-text { font-size: 15px; }
+}
+@media (max-width: 1023px) {
+  .hero-background.scenic { background: linear-gradient(to bottom, transparent 115px, #1059a8 223px), linear-gradient(90deg, #063d8bd4, #0447958c 48%, transparent 90%), var(--scene) var(--mobile-position) / max(100%, 910px) auto no-repeat #1059a8; }
+  .nav { gap: 16px; }
+  .nav button { font-size: 13.5px; }
+  .nav svg { width: 17px; }
+  .header-actions { gap: 10px; }
+  .saved-trigger { width: 36px; height: 36px; }
+  .locale-trigger { font-size: 13px; gap: 4px; }
+  .flag { height: 18px; width: 18px; }
+  .search-fields { grid-template-columns: 1fr 2fr 1.4fr; }
+  .route-fields, .search-fields > .place-query { grid-column: 1/-1; }
+  .date-fields { grid-column: 1/3; }
+  .search-deals .search-fields, .search-guides .search-fields { grid-template-columns: 1fr minmax(175px, 24%); }
+  .search-deals .search-fields > .place-query, .search-guides .search-fields > .place-query { grid-column: auto; }
+  .search-options, .trip-options, .traveler-options { gap: 18px; }
+  .search-options { font-size: 14px; }
+  .field { height: 66px; padding-inline: 16px; }
+  .date-depart .calendar { left: 0; right: auto; }
+  .partner-label { display: none; }
+  .partners { margin-block: 36px; }
+  .destination-card { flex-basis: calc((100% - 2 * var(--gap)) / 3); aspect-ratio: 1.23; }
+  .destination-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .three-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flight-row { grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+  .route { grid-row: 2/3; grid-column: 1/-1; padding-top: 14px; border-top: 1px solid #ebeff4; }
+  .flight-cost { align-items: center; }
+}
+@media (max-width: 900px) {
+  .header-inner { height: auto; flex-wrap: wrap; gap: 0; padding-top: 12px; }
+  .nav { order: 3; width: 100%; height: 53px; justify-content: space-between; }
+  .nav button { font-size: 14px; }
+  .nav svg { width: 18px; }
+  .hero-plane { width: 34%; right: 1%; }
+  .hero-intro { height: 182px; }
+  .hero-intro p { font-size: 15px; margin-top: 14px; }
+  .hero-copy h1 { font-size: 4.92vw; }
+  .search-options, .trip-options, .traveler-options { gap: 14px; }
+  .direct-more { display: none; }
+  .partners { gap: 12px; }
+  .partner { font-size: 18px; }
+  .airalo, .klook { font-size: 20px; }
+  .gettransfer, .autoeurope { font-size: 15px; }
+  .destination-heading strong { font-size: 18px; }
+  .destination-heading span { font-size: 13px; }
+}
+@media (max-width: 760px) {
+  .search-card { padding: 18px; }
+  .search-options { flex-wrap: wrap; gap: 14px 20px; margin-bottom: 16px; font-size: 13.5px; }
+  .search-flights .traveler-options { order: 3; width: 100%; gap: 25px; }
+  .option-rule { display: none; }
+  .option-wrap + .option-wrap .popup { left: auto; right: 0; }
+  .trip-options { gap: 17px; }
+  .date-fields { grid-column: 1/-1; }
+  .search-fields, .search-deals .search-fields, .search-guides .search-fields { grid-template-columns: 1fr; gap: 10px; }
+  .search-button { height: 55px; }
+  .place-to .places-menu { left: auto; right: 0; }
+  .hero-plane { width: 35%; }
+  .hero-intro p { font-size: 14px; max-width: 75%; }
+  .partners { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; gap: 18px 8px; max-width: 560px; }
+  .destination-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .destination-card { flex-basis: calc((100% - var(--gap)) / 2); }
+  .destination-heading strong { font-size: 21px; }
+  .price-chip b { font-size: 15px; }
+  .three-grid { grid-template-columns: 1fr; }
+  .deal-card img { max-height: 138px; }
+  .section-heading { gap: 8px; margin-bottom: 17px; }
+  .slider-controls { gap: 7px; }
+  .circle-control { width: 33px; height: 33px; }
+  .slider-controls .see-all { margin-right: 4px; font-size: 13px; }
+  .results { padding-bottom: 47px; }
+  .result-heading { align-items: flex-start; flex-direction: column; }
+  .flight-row { grid-template-columns: 1fr auto; }
+  .flight-row .offer-button { grid-column: 1/-1; }
+  .flight-cost { align-items: flex-end; }
+  .notice { font-size: 13px; margin-top: 20px; padding: 14px; }
+}
+@media (max-width: 580px) {
+  .shell { width: calc(100% - 32px); }
+  .header-inner { padding-top: 11px; }
+  .brand { font-size: 22px; letter-spacing: -1.05px; }
+  .brand img { width: 35px; margin-right: 4px; }
+  .nav { height: 60px; gap: 8px; }
+  .nav button { flex-direction: column; justify-content: center; font-size: 12px; gap: 3px; min-width: 44px; }
+  .nav button::after { height: 2.5px; }
+  .nav svg { width: 19px; height: 19px; }
+  .header-actions { gap: 8px; }
+  .header-rule { height: 15px; }
+  .locale-trigger { gap: 3px; font-size: 12px; }
+  .locale-trigger svg { width: 13px; }
+  .saved-trigger { width: 32px; height: 32px; margin-left: 0; }
+  .saved-trigger svg { width: 17px; }
+  .flag { width: 16px; height: 16px; }
+  .hero-background { background: linear-gradient(90deg,rgba(1,65,162,.65),rgba(0,75,176,.43) 53%,rgba(0,100,190,.16)),url('/images/coast.webp') 57% 53% /cover no-repeat #2684ce; inset-block-end: 93px; }
+  .hero-intro { height: 179px; }
+  .hero-plane { width: 41%; top: 40%; right: 0; }
+  .hero-copy h1 { font-size: clamp(28px, 8vw, 35px); max-width: 57%; line-height: 1.14; }
+  .hero-copy { width: 100%; padding: 0 0 0 2px; }
+  .hero-intro p { font-size: 14px; max-width: 100%; margin: 16px 0 0; letter-spacing: -.015em; }
+  .search-card { border-radius: 17px; padding: 17px 14px 14px; }
+  .search-options { font-size: 13px; gap: 14px 10px; }
+  .trip-option, .direct-option, .top-button { gap: 6px; }
+  .trip-options { gap: 14px; }
+  .trip-option input, .direct-option input { height: 16px; width: 16px; }
+  .trip-option input:checked:after { height: 8px; width: 8px; }
+  .top-button svg:first-child { width: 16px; }
+  .route-fields { grid-template-columns: 1fr; gap: 9px; }
+  .swap { left: auto; right: 15px; transform: translateY(-50%) rotate(90deg); width: 33px; height: 33px; }
+  .swap svg { width: 16px; }
+  .field, .place-to .field { height: 60px; padding-left: 12px; border-radius: 11px; gap: 11px; }
+  .place-field, .place-to .field { padding-right: 42px; }
+  .place-to .clear-input, .place-from .clear-input { right: 13px; }
+  .field-body { gap: 2px; }
+  .field-label { font-size: 10px; }
+  .field-body input { font-size: 15.5px; }
+  .date-fields { gap: 9px; }
+  .date-field { gap: 7px; padding: 0 7px 0 10px; }
+  .date-field .field-icon { width: 18px; }
+  .date-field .field-text { font-size: 14px; }
+  .field-icon { width: 20px; height: 20px; }
+  .places-menu { width: 100%; }
+  .calendar { max-width: calc(100vw - 58px); }
+  .option-wrap + .option-wrap .popup { right: -25px; }
+  .primary.search-button { height: 53px; border-radius: 11px; }
+  .search-button svg { width: 20px; }
+  .partners { padding: 0; gap: 16px 7px; margin-block: 29px 34px; }
+  .partner { font-size: clamp(14px, 4.15vw, 18px); }
+  .airalo, .klook { font-size: clamp(17px, 4.6vw, 20px); }
+  .gettransfer, .autoeurope { font-size: clamp(12px, 3.36vw, 15px); }
+  .section-heading h2 { font-size: clamp(20px, 5.3vw, 24px); }
+  .slider-controls .circle-control { display: none; }
+  .slider-controls .see-all { margin-right: 0; }
+  .destination-track { margin-right: -16px; padding-right: 16px; --gap: 13px; }
+  .destination-grid { grid-template-columns: 1fr; }
+  .destination-card { flex-basis: 79%; aspect-ratio: 1.35; }
+  .destination-text { padding: 17px; }
+  .price-chip { padding: 7px 10px; }
+  .destination-heading strong { font-size: 22px; }
+  .more-heading { margin-top: 32px; }
+  .more-heading .see-all { font-size: 12px; gap: 3px; }
+  .notice { font-size: 12.5px; }
+  .deal-body strong { font-size: 17px; }
+  .flight-row { padding: 15px; gap: 13px; }
+  .route { gap: 9px; }
+  .route span { font-size: 12px; }
+  .route b { font-size: 19px; }
+  .route > div:first-child, .route > div:last-child { max-width: 36%; }
+  .timeline { min-width: 58px; }
+  .carrier { gap: 7px; font-size: 15px; }
+  .carrier > span { width: 32px; height: 32px; }
+  .results-label { font-size: 13px; }
+  .empty-results h3 { font-size: 18px; }
+  .footer { padding-block: 27px; }
+  .footer .flex { gap: 15px; }
+  .modal-content { padding: 19px; }
+  .modal-content h2 { font-size: 21px; }
+}
+@media (max-width: 365px) {
+  .shell { width: calc(100% - 24px); }
+  .header-actions { gap: 6px; }
+  .brand { font-size: 20px; }
+  .brand img { width: 32px; }
+  .hero-intro p { font-size: 13px; }
+  .search-options { font-size: 12px; gap: 13px 9px; }
+  .trip-options { gap: 8px; }
+  .date-field { gap: 5px; padding-left: 7px; }
+  .date-field .field-text { font-size: 13px; }
+  .date-field .field-icon { width: 15px; }
+  .destination-track { margin-right: -12px; padding-right: 12px; }
+  .section-heading h2 { font-size: 18px; }
+  .partner { letter-spacing: -.06em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-plane, .destination-cover img, .swap svg, button, a, .popup, dialog[open] { animation: none; transition: none; }
+}
+
+
+──── tsconfig.app.json ────
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true,
+    "allowJs": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}
+
+
+──── tsconfig.node.json ────
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["vite.config.ts"]
+}
+
+
+──── eslint.config.js ────
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import tseslint from 'typescript-eslint'
+import { defineConfig, globalIgnores } from 'eslint/config'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      reactRefresh.configs.vite,
+    ],
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: globals.browser,
+    },
+  },
+])
+
+
+──── public/favicon.svg ────
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 48" fill="none">
+  <path d="M3.9 19.8 44.7 3.4c2.3-.9 3.4.3 2.6 2.6L34.5 40c-.7 1.8-2.1 2.1-3.6.7l-11-10.1L6.1 24.1c-3.4-1.4-4-3.4-2.2-4.3Z" fill="#1566F5"/>
+  <path d="m15.7 27.1 23-16.3-18.8 19.8-1.1 8.2-3.1-11.7Z" fill="#FFF"/>
+  <path d="m18.8 38.8 1.1-8.2 4.6 4.2-5.7 4Z" fill="#0642BD"/>
+  <path d="M2 41c6.4 2.1 12.3 1.5 18.4-1.6-4.7 4.4-12 6.2-18.6 4.4C.1 43.4.3 40.5 2 41Z" fill="#FFB820"/>
+</svg>
+
+
+──── vercel.json ────
+{
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}
+
+
+──── tools/source.mjs ────
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { strToU8, zipSync } from 'fflate'
+
+// Only publish the project files listed here. Never include the environment or machine-specific files.
+const ordered = [
+  'package.json', 'tsconfig.json', 'vite.config.ts', 'index.html', 'src/main.tsx', 'src/App.tsx',
+  'src/config/affiliateLinks.ts', 'src/context/AppContext.tsx', 'src/data/mockData.ts',
+  'src/components/SearchCard.tsx', 'src/components/ResultsSection.tsx',
+  'src/usePopup.ts', 'src/index.css', 'tsconfig.app.json', 'tsconfig.node.json', 'eslint.config.js',
+  'public/favicon.svg', 'vercel.json', 'tools/source.mjs', 'README.md',
+]
+const resources = ['package-lock.json', 'public/data/airports.json', ...readdirSync('public/images')
+  .filter(file => file.endsWith('.webp')).map(file => `public/images/${file}`)]
+const output = 'public/source'
+const paths = [...ordered, ...resources, `${output}/index.html`, `${output}/Safarcom.txt`]
+mkdirSync(output, { recursive: true })
+const esc = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+function source(file) {
+  const text = readFileSync(file, 'utf8')
+  // Standalone builds need neither the host's injected preview script nor its optional Vite hook.
+  if (file === 'index.html') return text.replace(/\n\s*<script data-element-picker>[\s\S]*<\/script>/, '').replace('lang="en"', 'lang="fr"')
+  if (file === 'vite.config.ts') return text.replace(/\n  try \{[\s\S]*?\n  \} catch \{[^\n]*\}/, '')
+  return text
+}
+function tree(entries, prefix = '') {
+  const names = [...new Set(entries.map(name => name.split('/')[0]))].sort()
+  return names.map((name, i) => {
+    const last = i === names.length - 1
+    const children = entries.filter(p => p.startsWith(`${name}/`)).map(p => p.slice(name.length + 1))
+    const label = `${prefix}${last ? '└── ' : '├── '}${name}`
+    return children.length ? `${label}/\n${tree(children, prefix + (last ? '    ' : '│   '))}` : label
+  }).join('\n')
+}
+const structure = 'Safarcom/\n' + tree(paths)
+const files = ordered.map(file => ({ file, code: source(file) }))
+const archive = Object.fromEntries(files.map(({ file, code }) => [file, strToU8(code)]))
+for (const file of resources) archive[file] = [new Uint8Array(readFileSync(file)), { level: file.endsWith('.webp') ? 0 : 6 }]
+const listing = structure + '\n\n' + files.map(({ file, code }) => `──── ${file} ────\n${code}`).join('\n\n')
+writeFileSync(`${output}/Safarcom.txt`, listing)
+const number = i => String(i + 1).padStart(2, '0')
+const languages = (fr, en, ar) => `<span class="fr">${fr}</span><span class="en">${en}</span><span class="ar">${ar}</span>`
+const title = languages('Code source', 'Source code', 'الكود المصدري')
+const copy = languages('Copier', 'Copy', 'نسخ')
+const zipButton = `<a href="/source/Safarcom.zip" download>${languages('Télécharger le projet', 'Download project', 'تنزيل المشروع')} · ZIP</a>`
+const sections = files.map(({ file, code }, i) => `<section id="file-${i}"><header dir="ltr"><b>${number(i)}</b><h2>${file}</h2><button>${copy}</button></header><pre dir="ltr"><code>${esc(code)}</code></pre></section>`).join('\n')
+const links = ordered.map((file, i) => `<a dir="ltr" href="#file-${i}"><b>${number(i)}</b> ${file}</a>`).join('\n')
+const html = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg">
+<title>Safarcom • Code source</title>
+<style>
+body{margin:0;background:#f4f8fd;color:#102447;font:15px/1.55 system-ui,sans-serif}main,nav{width:min(1160px,92%);margin:auto}nav{display:flex;align-items:center;justify-content:space-between;min-height:75px}nav a{font-size:23px;letter-spacing:-1px;color:#102447;display:flex;align-items:center;font-weight:800}nav img{width:38px;margin-inline-end:5px}a{text-decoration:none;color:#135dd7}h1{letter-spacing:-1px;font-size:clamp(25px,4vw,42px);line-height:1.2;margin:0 0 16px}p{max-width:780px;font-size:16px}.lead{background:#1259cf;color:white;padding:36px;border-radius:22px}.lead a{display:inline-block;padding:10px 14px;background:#fff;border-radius:10px;font-weight:650;margin:7px 9px 0 0;font-size:14px}.lead a:hover{background:#f0f6ff}select,button{font:inherit;color:#1259cf;font-size:14px;font-weight:600;cursor:pointer;background:#eff5ff;border:none;border-radius:8px;padding:8px 13px}section{margin:28px 0;background:#fff;border:1px solid #dae4f1;border-radius:16px;scroll-margin-top:14px}header{position:sticky;top:0;border-radius:16px 16px 0 0;padding:16px 22px;background:white;display:flex;align-items:center;gap:12px;border-bottom:1px solid #dae4f1}h2{font-size:16px;margin:0;overflow-wrap:anywhere}b{color:#7286a3;font-variant-numeric:tabular-nums;margin-right:7px}button{margin-left:auto}pre{overflow:auto;max-width:100%;font:13px/1.65 ui-monospace,Consolas,monospace;background:#112442;color:#deedff;margin:0;padding:22px;border-radius:0 0 15px 15px;tab-size:2}.toc{display:grid;grid-template-columns:1fr 1fr}.toc pre{border-radius:0 0 0 15px}.links{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:22px;font-size:14px;overflow-wrap:anywhere;min-width:0}.links a:hover{text-decoration:underline}.top{position:fixed;bottom:16px;right:16px;display:grid;place-items:center;border-radius:50%;height:44px;width:44px;background:#1368f3;color:white;box-shadow:0 3px 10px #0002;font-size:22px}footer{padding-bottom:32px;font-size:13px;color:#506585}html:not([lang=fr]) .fr,html:not([lang=en]) .en,html:not([lang=ar]) .ar{display:none}@media(max-width:760px){.lead{padding:22px}.toc{display:flex;flex-direction:column}.toc pre{border-radius:0}header{padding:13px;gap:4px}h2{font-size:13px}pre{font-size:12px;padding:14px}.links{font-size:13px;padding:14px}}
+</style></head>
+<body><nav id="top"><a dir="ltr" href="/"><img alt="" src="/favicon.svg">Safarcom</a><select aria-label="Language"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></nav>
+<main><div class="lead"><h1>${title}</h1><p>${languages('Arborescence et fichiers complets, dans l’ordre. L’archive ZIP contient aussi les images, le répertoire local des aéroports et le fichier de verrouillage des dépendances.', 'Project tree and complete files in order. The ZIP includes all images, the local airport directory and the dependency lock file.', 'شجرة المشروع والكود الكامل لكل ملف بالترتيب. يحتوي الأرشيف أيضًا على الصور وبيانات المطارات المحلية وملف قفل الحزم.')}</p>
+<p dir="ltr"><code>npm ci &amp;&amp; npm run source &amp;&amp; npm run build</code> &nbsp; → &nbsp; <code>dist/</code></p>
+${zipButton}<a href="/source/Safarcom.txt" download>${title} · TXT</a></div>
+<section id="tree"><header><h2>${languages('Arborescence du projet', 'Project tree', 'شجرة ملفات المشروع')}</h2></header><div class="toc" dir="ltr"><pre>${esc(structure)}</pre><div class="links">${links}</div></div></section>
+${sections}
+<footer>${languages('Données locales des aéroports :', 'Offline airport data:', 'بيانات المطارات المحلية:')} OurAirports · airports-json (Jet Set Expert, ISC) · <a href="/data/airports.json" download>airports.json</a></footer></main><a class="top" href="#top" aria-label="Top">↑</a>
+<script>
+const select=document.querySelector('select');function setLanguage(value){select.value=value;document.documentElement.lang=value;document.documentElement.dir=value==='ar'?'rtl':'ltr'}
+try{setLanguage(localStorage.getItem('safarcom.lang')==='en'?'en':'fr')}catch{setLanguage('fr')}
+select.onchange=()=>setLanguage(select.value)
+document.querySelectorAll('button').forEach(button=>{button.onclick=async()=>{const node=button.closest('section').querySelector('code');const previous=button.innerHTML;try{await navigator.clipboard.writeText(node.textContent)}catch{const range=document.createRange();range.selectNodeContents(node);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);if(!document.execCommand('copy'))return}button.textContent='✓';setTimeout(()=>{button.innerHTML=previous},1200)}})
+</script></body></html>`
+writeFileSync(`${output}/index.html`, html)
+// Include a standalone viewer without a recursive link to the archive containing it.
+archive[`${output}/index.html`] = strToU8(html.replace(zipButton, ''))
+archive[`${output}/Safarcom.txt`] = strToU8(listing)
+writeFileSync(`${output}/Safarcom.zip`, zipSync(archive, { level: 6 }))
+
+
+──── README.md ────
+# Safarcom
+
+تطبيق مقارنة سفر بالفرنسية والإنجليزية، مبني باستخدام React وTypeScript وVite وTailwind CSS وLucide.
+
+## التشغيل والنشر
+
+1. ثبّت الحزم باستخدام `npm ci`.
+2. شغّل `npm run dev` للتطوير المحلي أو `npm run lint` لفحص الكود.
+3. لإنشاء نسخة حديثة من صفحة الكود وملفّي ZIP وTXT، نفّذ `npm run source` قبل البناء.
+4. نفّذ `npm run build` لفحص TypeScript وبناء نسخة الإنتاج في `dist/`.
+5. للنشر المباشر، استورد المشروع في Vercel من مجلده الجذري. يضبط `vercel.json` إطار Vite ومجلد الإخراج.
+
+## البحث
+
+- جرّب `ORY` إلى `AGA` ثم اعكس المطارين. المعرّفان المتوقعان هما `f-aga-to` و`f-aga-ory-to` على التوالي.
+- جرّب «باريس» و«أكادير» أو ابحث باسم المطار. تُحمّل قائمة المطارات والمدن من Travelpayouts، وتظل المطارات المختارة في بداية القائمة.
+- عند تعذر الاتصال تتوفر نسخة محلية من بيانات OurAirports عبر airports-json من Jet Set Expert.
+- يعطّل خيار `Une voie` تاريخ العودة. في الرحلة ذهابًا وإيابًا لا يمكن أن تسبق العودة تاريخ المغادرة.
+
+## الأسعار والشركاء
+
+الرحلات والمواعيد والفنادق والسيارات والأسعار أمثلة محلية في `src/data/mockData.ts`. التحويل بين EUR وUSD يستخدم معاملًا توضيحيًا ثابتًا. لا ينفّذ الموقع عملية حجز أو دفع.
+
+توجّه الروابط إلى مواقع الشركاء مباشرةً ما لم تضف إعداداتك في `affiliateConfig` بملف `src/config/affiliateLinks.ts`. يتيح `tracking` إضافة معاملات البرنامج ويتيح `redirect` تركيب رابط إحالة مخصّص. استعمل معرّفات عامة فقط، فالكود متاح للزائر.

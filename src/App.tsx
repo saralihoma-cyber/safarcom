@@ -28,7 +28,7 @@ function LocaleMenu({ language = false }: { language?: boolean }) {
   const { open, setOpen, ref } = usePopup()
   const options = language
     ? [['fr', 'Français'], ['en', 'English']]
-    : [['EUR', 'EUR  €'], ['USD', 'USD  $']]
+    : [['EUR', 'EUR €'], ['USD', 'USD $']]
   const value = language ? lang : currency
   const label = language ? t('Langue', 'Language') : t('Devise', 'Currency')
   return (

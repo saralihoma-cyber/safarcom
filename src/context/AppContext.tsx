@@ -44,6 +44,19 @@ interface AppState {
 
 const AppContext = createContext<AppState | null>(null)
 
+const SEO_META: Record<Language, { title: string; description: string }> = {
+  fr: {
+    title: 'Safarcom — Comparez vols, hôtels et voitures au meilleur prix',
+    description:
+      'Comparez les vols, hôtels, locations de voitures, offres et guides voyage sur Safarcom. Accédez à nos partenaires fiables en un seul endroit.',
+  },
+  en: {
+    title: 'Safarcom — Compare flights, hotels and cars at the best price',
+    description:
+      'Compare flights, hotels, car rentals, deals and travel guides on Safarcom. Access trusted partners in one place.',
+  },
+}
+
 function readPreference(key: string): string | null {
   try { return localStorage.getItem(`safarcom.${key}`) } catch { return null }
 }
@@ -67,8 +80,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const t = (fr: string, en: string) => lang === 'fr' ? fr : en
 
   useEffect(() => {
+    const meta = SEO_META[lang]
     document.documentElement.lang = lang
-    document.title = lang === 'fr' ? 'Safarcom — Vols, hôtels et voitures' : 'Safarcom — Flights, hotels and cars'
+    document.title = meta.title
+
+    const descriptionTag = document.querySelector('meta[name="description"]')
+    if (descriptionTag) {
+      descriptionTag.setAttribute('content', meta.description)
+    }
+
     try {
       localStorage.setItem('safarcom.lang', lang)
       localStorage.setItem('safarcom.currency', currency)

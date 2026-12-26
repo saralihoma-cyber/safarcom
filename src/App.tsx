@@ -146,7 +146,6 @@ function Footer() {
         </div>
         <div className="footer-end">
           <span>© {new Date().getFullYear()} Safarcom</span>
-          <a className="inline-flex items-center gap-1.5 hover:text-primary" href="/source/index.html"><Code2 size={16}/>{t('Code source', 'Source code')}</a>
         </div>
       </div>
     </footer>

@@ -79,7 +79,7 @@ export interface PartnerConfig {
   redirect?: (destination: string, search: AffiliateParams) => string
 }
 
-// ربط الشركاء المفعّلين + تحويل العلامات غير المتاحة في Travelpayouts مؤقتاً إلى بدائل متتبعة
+// ربط الشركاء المفعّلين + تحويل العلامات غير المتاحة مؤقتاً إلى بدائل متتبعة
 export const affiliateConfig: Partial<Record<PartnerId, PartnerConfig>> = {
   aviasales: {
     redirect: () => TRAVELPAYOUTS_LINKS.flights.aviasales,
@@ -94,10 +94,10 @@ export const affiliateConfig: Partial<Record<PartnerId, PartnerConfig>> = {
     redirect: () => TRAVELPAYOUTS_LINKS.flights.kiwi,
   },
   autoeurope: {
-    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.autoEuropePrimary,
+    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.getRentacar,
   },
   discovercars: {
-    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.autoEuropePrimary,
+    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.autoEuropeSecondary,
   },
   rentalcars: {
     redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.getRentacar,

@@ -36,26 +36,81 @@ const websites: Record<PartnerId, string> = {
   airalo: 'https://www.airalo.com/', gettransfer: 'https://gettransfer.com/',
 }
 
+// جميع روابط Travelpayouts (tp.st) الخاصة بحسابك Safarcom-three
+export const TRAVELPAYOUTS_LINKS = {
+  flights: {
+    aviasales: 'https://aviasales.tp.st/AoCsLxox',
+    kiwi: 'https://kiwi.tp.st/OJccuiSa',
+    airhelp: 'https://airhelp.tp.st/UxgobuzL',
+    compensair: 'https://compensair.tp.st/mQw1wcuf',
+  },
+  carsAndTransfers: {
+    autoEuropePrimary: 'https://autoeurope.tp.st/hKdTBTD5',
+    autoEuropeSecondary: 'https://autoeurope.tp.st/WCcugjOF',
+    qeeq: 'https://qeeq.tp.st/NPot9pBF',
+    getRentacar: 'https://getrentacar.tp.st/WFqR4t2U',
+    getTransfer: 'https://gettransfer.tp.st/oAD5hPRn',
+    kiwitaxi: 'https://kiwitaxi.tp.st/SqDvtj9z',
+    bikesBooking: 'https://bikesbooking.tp.st/JgfbJyOY',
+  },
+  activitiesAndTours: {
+    klook: 'https://klook.tp.st/G7ptG2dm',
+    klookSecondary: 'https://klook.tp.st/fm4JXG4I',
+    kkday: 'https://kkday.tp.st/u2YdL464',
+    tiqets: 'https://tiqets.tp.st/Xzarrj91',
+    goCity: 'https://gocity.tp.st/G0mzgCLO',
+  },
+  esim: {
+    airalo: 'https://airalo.tp.st/6oqUvRAH',
+    airaloSecondary: 'https://airalo.tp.st/ibTuxS5E',
+    saily: 'https://saily.tp.st/Xk22xBw6',
+    yesim: 'https://yesim.tp.st/rEKBwxF2',
+    gigsky: 'https://gigsky.tp.st/zs8uxiq2',
+  },
+  general: {
+    tpPrimary: 'https://tp.st/F5x0Hwaj',
+    tpSecondary: 'https://tp.st/LxAFq9y3',
+  },
+} as const
+
 export interface PartnerConfig {
   baseUrl?: string
   tracking?: Record<string, string>
   redirect?: (destination: string, search: AffiliateParams) => string
 }
 
-// معرّف Travelpayouts الخاص بمشروع Safarcom-three
-const TP_MARKER = '624953'
-
+// ربط الشركاء المفعّلين + تحويل العلامات غير المتاحة في Travelpayouts مؤقتاً إلى بدائل متتبعة
 export const affiliateConfig: Partial<Record<PartnerId, PartnerConfig>> = {
-  // مفعّل مباشرة باستخدام رقم الـ Marker الخاص بك على Travelpayouts
   aviasales: {
-    tracking: { marker: TP_MARKER },
+    redirect: () => TRAVELPAYOUTS_LINKS.flights.aviasales,
   },
-  // بمجرد الموافقة على أي برنامج آخر داخل Travelpayouts → Programs
-  // أزل علامة التعليق // وضع المعرّف الذي تعطيك إياه المنصة:
-  // kiwicom: { tracking: { affilid: 'YOUR_KIWI_ID' } },
-  // discovercars: { tracking: { a_aid: 'YOUR_DISCOVERCARS_ID' } },
-  // booking: { tracking: { aid: 'YOUR_BOOKING_AID' } },
-  // agoda: { tracking: { cid: 'YOUR_AGODA_CID' } },
+  kiwicom: {
+    redirect: () => TRAVELPAYOUTS_LINKS.flights.kiwi,
+  },
+  skyscanner: {
+    redirect: () => TRAVELPAYOUTS_LINKS.flights.aviasales,
+  },
+  kayak: {
+    redirect: () => TRAVELPAYOUTS_LINKS.flights.kiwi,
+  },
+  autoeurope: {
+    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.autoEuropePrimary,
+  },
+  discovercars: {
+    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.autoEuropePrimary,
+  },
+  rentalcars: {
+    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.getRentacar,
+  },
+  gettransfer: {
+    redirect: () => TRAVELPAYOUTS_LINKS.carsAndTransfers.getTransfer,
+  },
+  klook: {
+    redirect: () => TRAVELPAYOUTS_LINKS.activitiesAndTours.klook,
+  },
+  airalo: {
+    redirect: () => TRAVELPAYOUTS_LINKS.esim.airalo,
+  },
 }
 
 const dayMonth = (date: string) => date.slice(8, 10) + date.slice(5, 7)

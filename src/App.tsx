@@ -1,12 +1,11 @@
-import { BedDouble, BookOpen, CarFront, Check, ChevronDown, Code2, Heart, Plane, Tag } from 'lucide-react'
+import { useEffect } from 'react'
+import { BedDouble, BookOpen, CarFront, Check, ChevronDown, Heart, Plane, Tag } from 'lucide-react'
 import { inject } from '@vercel/analytics'
 import { AppProvider, useApp } from './context/AppContext'
 import { buildAffiliateLink, partnerNames } from './config/affiliateLinks'
 import { SearchCard } from './components/SearchCard'
 import { ResultsSection } from './components/ResultsSection'
 import { usePopup } from './usePopup'
-
-inject()
 
 const tabs = [
   ['flights', 'Vols', 'Flights', Plane],
@@ -156,6 +155,10 @@ function Footer() {
 }
 
 export default function App() {
+  useEffect(() => {
+    inject()
+  }, [])
+
   return (
     <AppProvider>
       <Header />

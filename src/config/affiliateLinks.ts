@@ -42,8 +42,21 @@ export interface PartnerConfig {
   redirect?: (destination: string, search: AffiliateParams) => string
 }
 
-// Configure only public affiliate identifiers here. Without a contract, use direct links.
-export const affiliateConfig: Partial<Record<PartnerId, PartnerConfig>> = {}
+// معرّف Travelpayouts الخاص بمشروع Safarcom-three
+const TP_MARKER = '624953'
+
+export const affiliateConfig: Partial<Record<PartnerId, PartnerConfig>> = {
+  // مفعّل مباشرة باستخدام رقم الـ Marker الخاص بك على Travelpayouts
+  aviasales: {
+    tracking: { marker: TP_MARKER },
+  },
+  // بمجرد الموافقة على أي برنامج آخر داخل Travelpayouts → Programs
+  // أزل علامة التعليق // وضع المعرّف الذي تعطيك إياه المنصة:
+  // kiwicom: { tracking: { affilid: 'YOUR_KIWI_ID' } },
+  // discovercars: { tracking: { a_aid: 'YOUR_DISCOVERCARS_ID' } },
+  // booking: { tracking: { aid: 'YOUR_BOOKING_AID' } },
+  // agoda: { tracking: { cid: 'YOUR_AGODA_CID' } },
+}
 
 const dayMonth = (date: string) => date.slice(8, 10) + date.slice(5, 7)
 const shortDate = (date: string) => date.slice(2).replaceAll('-', '')
